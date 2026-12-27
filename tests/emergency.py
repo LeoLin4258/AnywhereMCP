@@ -46,8 +46,7 @@ class Emergency(unittest.TestCase):
 
         def job(name):
             code = f"import time,pathlib;pathlib.Path('{name}.start').touch();time.sleep(2);pathlib.Path('{name}.end').touch()"
-            if os.name == "posix":
-                code = f"import subprocess,sys;subprocess.run([sys.executable,'-I','-c',{code!r}])"
+            code = f"import subprocess,sys;subprocess.run([sys.executable,'-I','-c',{code!r}])"
             return f'[{name}]\nprogram={json.dumps(sys.executable)}\nargs={json.dumps(["-I", "-c", code])}\ntool="run_task"\nseconds=8\n'
 
         (h.home / "jobs.toml").write_text(job("scheduled") + job("interactive"))
@@ -73,6 +72,25 @@ class Emergency(unittest.TestCase):
         self.assertFalse(list(h.workspace.glob("*.end")))
         w = h.owner()["workflows"][0]
         self.assertEqual((w["state"], w["minutes"], w["next_at"]), ("stopped", 0, None))
+
+    def test_job_timeout_kills_process_tree(self):
+        h = self.h
+        h.stop()
+        code = "import time,pathlib;pathlib.Path('timeout.start').touch();time.sleep(2);pathlib.Path('timeout.end').touch()"
+        code = f"import subprocess,sys;subprocess.run([sys.executable,'-I','-c',{code!r}])"
+        job = f'[timeout]\nprogram={json.dumps(sys.executable)}\nargs={json.dumps(["-I", "-c", code])}\ntool="run_task"\nseconds=1\n'
+        (h.home / "jobs.toml").write_text(job)
+        h.start()
+        p = h.owner()["policy"]
+        p["rules"]["run_task"] = "allow"
+        h.owner("policy", **p)
+        token = h.issue("--write")["token"]
+        result = h.call(token, "run_task", name="timeout")
+        self.assertTrue(result["isError"])
+        self.assertIn("timed out", json.dumps(result).lower())
+        time.sleep(1.5)
+        self.assertTrue((h.workspace / "timeout.start").exists())
+        self.assertFalse((h.workspace / "timeout.end").exists())
 
 
 if __name__ == "__main__":

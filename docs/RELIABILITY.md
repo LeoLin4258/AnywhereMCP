@@ -14,9 +14,13 @@
   survives restart and unlock leaves access paused (`src/emergency.rs`).
 - **Caps hold under pressure**: 32 global / 8 per-agent approvals, 256 KiB
   bodies (413), in-flight semaphore 8 (429), listing 500 entries, job timeouts
-  1–120 s with Unix process-group kill, `activity` capped at 1000 events and
-  shared memory capped at 10000 notes with a clear save error. Failed auth,
-  forbidden hosts, rate-limit refusals and bad signatures are audited.
+  1–120 s with Unix process-group kill or Windows Job Object tree kill,
+  `activity` capped at 1000 events and shared memory capped at 10000 notes
+  with a clear save error. Failed auth, forbidden hosts, rate-limit refusals
+  and bad signatures are audited.
+- **Windows process trees**: job runs attach the child to a Job Object and
+  terminate it on timeout or emergency stop, so grandchildren do not survive
+  (`tests/emergency.py`).
 - Existing coverage: `tests/emergency.py`, `tests/workflows.py`
   (`test_crash_never_replays_active_steps`), `tests/upgrade.py`,
   `tests/limits.py`, `tests/load.py`.
@@ -48,8 +52,6 @@ result states its duration, host and commit.
 
 ## Known reliability limits
 
-- Windows terminates only the direct child of a job today (roadmap P0.1);
-  Unix kills the process group.
 - `write_file` re-checks the expected revision immediately before rename, but
   an external writer that bypasses the gateway can still race that final check.
   OS-level workspace locking is a separate backlog item.

@@ -179,9 +179,9 @@ pub fn run(root: &Dir, tool: &str, args: &Value) -> Result<Value> {
             let target = Path::new(name);
             let original = parent.open(name)?;
             let permissions = original.metadata()?.permissions();
-            verify_revision(&parent, target, &expected)?;
+            verify_revision(&parent, target, expected)?;
             parent.set_permissions(&tmp, permissions)?;
-            replace_if_unchanged(&parent, &tmp, target, &expected)?;
+            replace_if_unchanged(&parent, &tmp, target, expected)?;
         }
         Ok(())
     })();

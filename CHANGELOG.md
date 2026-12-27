@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Windows jobs now run inside a Job Object, so their grandchildren are killed
+  on timeout and emergency stop just like the Unix process group.
 - `write_file` re-checks the expected revision from a fresh handle immediately
   before rename. Concurrent writers outside the gateway remain a documented
   race until OS-level workspace locking lands.

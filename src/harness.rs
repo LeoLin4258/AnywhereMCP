@@ -170,6 +170,13 @@ pub(super) async fn run_process(
             .id()
             .and_then(|id| rustix::process::Pid::from_raw(id as i32)),
     );
+    #[cfg(windows)]
+    let mut process_job = {
+        let raw = child
+            .raw_handle()
+            .ok_or_else(|| anyhow::anyhow!("Process handle unavailable"))?;
+        win_job::Job::attach(raw)?
+    };
     let mut pipe = child.stdout.take().unwrap().take(96 * 1024 + 1);
     let mut bytes = Vec::new();
     let work = async {
@@ -180,6 +187,8 @@ pub(super) async fn run_process(
         {
             group.0 = None;
         }
+        #[cfg(windows)]
+        process_job.disarm();
         if let Some(guard) = cleanup.as_mut() {
             guard.done = status.success();
         }
@@ -202,6 +211,65 @@ impl Drop for ProcessGroup {
     fn drop(&mut self) {
         if let Some(pid) = self.0 {
             let _ = rustix::process::kill_process_group(pid, rustix::process::Signal::KILL);
+        }
+    }
+}
+
+// Windows jobs terminate the whole process tree, including grandchildren
+// spawned by the registered command, when the job is dropped on timeout or
+// emergency stop. Successful runs close the handle without terminating.
+#[cfg(windows)]
+mod win_job {
+    use std::{ffi::c_void, io, ptr};
+
+    type Handle = *mut c_void;
+
+    #[link(name = "kernel32")]
+    #[allow(non_snake_case)]
+    unsafe extern "system" {
+        fn CreateJobObjectW(attributes: *mut c_void, name: *const u16) -> Handle;
+        fn AssignProcessToJobObject(job: Handle, process: Handle) -> i32;
+        fn TerminateJobObject(job: Handle, exit_code: u32) -> i32;
+        fn CloseHandle(object: Handle) -> i32;
+    }
+
+    pub(super) struct Job(Option<isize>);
+
+    impl Job {
+        pub(super) fn attach(process: *mut c_void) -> io::Result<Self> {
+            // SAFETY: null attributes and name are accepted by CreateJobObjectW.
+            let handle = unsafe { CreateJobObjectW(ptr::null_mut(), ptr::null()) };
+            if handle.is_null() {
+                return Err(io::Error::last_os_error());
+            }
+            // SAFETY: handle is a fresh job object and process is the spawned child.
+            if unsafe { AssignProcessToJobObject(handle, process) } == 0 {
+                let error = io::Error::last_os_error();
+                // SAFETY: handle was created above and is not owned by anyone else.
+                unsafe { CloseHandle(handle) };
+                return Err(error);
+            }
+            Ok(Self(Some(handle as isize)))
+        }
+
+        pub(super) fn disarm(&mut self) {
+            if let Some(handle) = self.0.take() {
+                // SAFETY: handle came from CreateJobObjectW and is closed once.
+                unsafe { CloseHandle(handle as Handle) };
+            }
+        }
+    }
+
+    impl Drop for Job {
+        fn drop(&mut self) {
+            if let Some(handle) = self.0.take() {
+                // SAFETY: handle is a live job object. Terminate all attached
+                // processes, then release the handle once.
+                unsafe {
+                    TerminateJobObject(handle as Handle, 1);
+                    CloseHandle(handle as Handle);
+                }
+            }
         }
     }
 }
