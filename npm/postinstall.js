@@ -28,7 +28,7 @@ const target = path.join(vendor, process.platform === 'win32' ? 'anywheremcp.exe
 
 async function main() {
   const sums = await (await fetch(`${base}/AnywhereMCP-${version}-SHA256SUMS.txt`)).text();
-  const line = sums.split('\n').find((l) => l.endsWith('  ' + asset));
+  const line = sums.split(/\r?\n/).find((l) => l.endsWith('  ' + asset));
   if (!line) throw new Error('asset missing from SHA256SUMS');
   const reply = await fetch(`${base}/${asset}`);
   if (!reply.ok) throw new Error(`download failed: HTTP ${reply.status}`);

@@ -24,7 +24,7 @@ if mode == "sums":
         for p in assets(directory)
     ]
     (directory / f"AnywhereMCP-{version}-SHA256SUMS.txt").write_text(
-        "\n".join(lines) + "\n"
+        "\n".join(lines) + "\n", newline="\n"
     )
 elif mode == "tamper":
     name = assets(directory)[0].name

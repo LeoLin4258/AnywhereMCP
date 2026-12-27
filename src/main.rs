@@ -115,7 +115,9 @@ enum Action {
         #[arg(long)]
         job: Vec<String>,
     },
-    Revoke { id: i64 },
+    Revoke {
+        id: i64,
+    },
     /// Register an existing tunnel endpoint, or pass "off" to forget it.
     Tunnel {
         url: String,
@@ -136,7 +138,9 @@ enum Action {
         idle_seconds: Option<u32>,
     },
     /// Release an idle agent slot. This does not revoke its token.
-    ReleaseSlot { id: i64 },
+    ReleaseSlot {
+        id: i64,
+    },
     Approvals,
     /// List channels, or enable or disable one for new requests.
     Channels {
@@ -145,10 +149,16 @@ enum Action {
         #[arg(value_parser=["on","off"],requires="channel")]
         mode: Option<String>,
     },
-    Approve { id: String },
-    Reject { id: String },
+    Approve {
+        id: String,
+    },
+    Reject {
+        id: String,
+    },
     /// Print policy or replace it with a complete JSON policy.
-    Policy { file: Option<PathBuf> },
+    Policy {
+        file: Option<PathBuf>,
+    },
     /// Revoke all agents, cancel managed jobs and lock access.
     KillSwitch,
     /// Clear the emergency lock, leaving access paused.
@@ -157,7 +167,9 @@ enum Action {
     Resume,
     Logs,
     /// List workflows, or save a workflow from a JSON file.
-    Workflows { file: Option<PathBuf> },
+    Workflows {
+        file: Option<PathBuf>,
+    },
     /// Start, stop or delete an owner workflow.
     Workflow {
         #[arg(value_parser=["run","stop","delete"])]
@@ -165,7 +177,9 @@ enum Action {
         id: i64,
     },
     /// Show model settings or apply a settings JSON file.
-    Models { file: Option<PathBuf> },
+    Models {
+        file: Option<PathBuf>,
+    },
     /// Rebuild embeddings or clear the index without deleting notes.
     Index {
         #[arg(long)]
