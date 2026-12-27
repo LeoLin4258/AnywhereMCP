@@ -1,4 +1,4 @@
-﻿# One-line install: irm https://raw.githubusercontent.com/farrashaykar/AnywhereMCP/main/packaging/install-web.ps1 | iex
+# One-line install: irm https://raw.githubusercontent.com/farrashaykar/AnywhereMCP/main/packaging/install-web.ps1 | iex
 # rollback: set AMCP_ACTION=rollback before invoking
 $ErrorActionPreference = "Stop"
 $Action = "install"
