@@ -499,6 +499,15 @@ class Gateway(unittest.TestCase):
 
 
 class FirstRun(unittest.TestCase):
+    def test_grouped_help(self):
+        out = subprocess.run(
+            [str(BIN), "--help"], capture_output=True, text=True, timeout=10
+        )
+        self.assertEqual(out.returncode, 0)
+        for heading in ("Setup:", "Daily:", "Access:", "Advanced:"):
+            self.assertIn(heading, out.stdout)
+        self.assertIn("start --init", out.stdout)
+
     def test_start_init(self):
         root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, root, ignore_errors=True)
