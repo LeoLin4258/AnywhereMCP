@@ -632,6 +632,29 @@ mod tests {
     }
 
     #[test]
+    fn waits_for_an_external_writer_to_release_the_lock() -> Result<()> {
+        let dir = tempdir()?;
+        let path = dir.path().join("gateway.db");
+        let db = Store::open(&path, dir.path())?;
+        let (ready, wait) = std::sync::mpsc::channel();
+        let other = path.clone();
+        let writer = std::thread::spawn(move || -> Result<()> {
+            let blocker = Connection::open(other)?;
+            blocker.execute_batch("BEGIN IMMEDIATE")?;
+            ready.send(())?;
+            std::thread::sleep(Duration::from_millis(200));
+            blocker.execute_batch("COMMIT")?;
+            Ok(())
+        });
+        wait.recv()?;
+        let started = std::time::Instant::now();
+        db.audit("test", "wait", "ok")?;
+        assert!(started.elapsed() >= Duration::from_millis(150));
+        writer.join().unwrap()?;
+        Ok(())
+    }
+
+    #[test]
     fn failed_migration_rolls_back_and_keeps_version_zero() -> Result<()> {
         let dir = tempdir()?;
         let path = dir.path().join("gateway.db");
