@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Schema upgrades now use ordered migrations tracked by `PRAGMA
+  user_version`, and the gateway waits up to 5 seconds when another process
+  holds the database. Databases from newer builds are refused instead of being
+  modified; downgrade is unsupported.
 - Added `anywheremcp secret set NAME`: a hidden prompt stores the value in the
   private `service.env` file (mode 0600 on Unix). The daemon applies that file
   at startup, so foreground and Windows runs read it too.

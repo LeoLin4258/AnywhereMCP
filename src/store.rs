@@ -3,12 +3,18 @@ use crate::{
     policy::{Policy, Rule},
 };
 use anyhow::{Result, bail, ensure};
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde_json::{Value, json};
 use std::{
     path::Path,
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
+
+type Migration = fn(&Transaction<'_>) -> Result<()>;
+
+// Ordered schema migrations. Each step runs once in a transaction and bumps
+// PRAGMA user_version to its target. Append new steps; never edit old ones.
+const MIGRATIONS: &[(i64, Migration)] = &[(1, migrate_0_to_1)];
 
 pub fn now() -> i64 {
     SystemTime::now()
@@ -34,24 +40,11 @@ pub enum Access {
 impl Store {
     pub fn open(path: &Path, workspace: &Path) -> Result<Self> {
         let db = Connection::open(path)?;
-        db.execute_batch(include_str!("schema.sql"))?;
-        // The first schema constrained channel names. Rebuild the two
-        // related tables in one transaction. A restart expires all buttons.
-        db.execute_batch(include_str!("channels/schema.sql"))?;
-        let schema: String = db.query_row(
-            "SELECT sql FROM sqlite_schema WHERE name='channels'",
-            [],
-            |r| r.get(0),
+        db.busy_timeout(Duration::from_millis(5000))?;
+        db.execute_batch(
+            "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;",
         )?;
-        if !schema.contains("'webhook'") {
-            let tx = db.unchecked_transaction()?;
-            tx.execute_batch("DROP TRIGGER close_deliveries; DROP TABLE deliveries; ALTER TABLE channels RENAME TO old_channels;")?;
-            tx.execute_batch(include_str!("channels/schema.sql"))?;
-            tx.execute_batch(
-                "INSERT INTO channels SELECT * FROM old_channels; DROP TABLE old_channels;",
-            )?;
-            tx.commit()?;
-        }
+        migrate(&db)?;
         let root = workspace.canonicalize()?.to_string_lossy().into_owned();
         db.execute(
             "INSERT OR IGNORE INTO settings VALUES('workspace',?)",
@@ -442,4 +435,157 @@ pub(crate) fn contains_credential(body: &str) -> bool {
                             .iter()
                             .any(|prefix| word.starts_with(prefix))
             })
+}
+
+fn migrate(db: &Connection) -> Result<()> {
+    let mut version: i64 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    ensure!(version >= 0, "Invalid state database schema version");
+    if let Some((latest, _)) = MIGRATIONS.last() {
+        ensure!(
+            version <= *latest,
+            "State database schema version {version} is newer than this binary supports \
+             ({latest}). Downgrade is not supported; use a binary that supports schema {version}."
+        );
+    }
+    for (target, step) in MIGRATIONS {
+        if version >= *target {
+            continue;
+        }
+        ensure!(
+            version + 1 == *target,
+            "No migration from state database schema version {version} to {target}"
+        );
+        let tx = db.unchecked_transaction()?;
+        step(&tx)?;
+        tx.pragma_update(None, "user_version", *target)?;
+        tx.commit()?;
+        version = *target;
+    }
+    if let Some((latest, _)) = MIGRATIONS.last() {
+        ensure!(
+            version == *latest,
+            "State database migration did not reach schema version {latest}"
+        );
+    }
+    Ok(())
+}
+
+// Migration 0 -> 1 creates the baseline schema. Databases from the first
+// release have user_version 0 and channel DDL that predates the webhook
+// channel, so rebuild those two tables in the same transaction. A restart
+// expires pending cards and buttons.
+fn migrate_0_to_1(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch(include_str!("schema.sql"))?;
+    tx.execute_batch(include_str!("channels/schema.sql"))?;
+    let schema: String = tx.query_row(
+        "SELECT sql FROM sqlite_schema WHERE name='channels'",
+        [],
+        |r| r.get(0),
+    )?;
+    if !schema.contains("'webhook'") {
+        tx.execute_batch(
+            "DROP TRIGGER close_deliveries; DROP TABLE deliveries; \
+             ALTER TABLE channels RENAME TO old_channels;",
+        )?;
+        tx.execute_batch(include_str!("channels/schema.sql"))?;
+        tx.execute_batch(
+            "INSERT INTO channels SELECT * FROM old_channels; DROP TABLE old_channels;",
+        )?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn fresh_store_records_schema_version_and_busy_timeout() -> Result<()> {
+        let dir = tempdir()?;
+        let db = Store::open(&dir.path().join("gateway.db"), dir.path())?;
+        let version: i64 = db
+            .0
+            .query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        assert_eq!(version, MIGRATIONS.last().unwrap().0);
+        let timeout: i64 = db
+            .0
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))?;
+        assert_eq!(timeout, 5000);
+        Ok(())
+    }
+
+    #[test]
+    fn upgrades_legacy_channel_schema_once() -> Result<()> {
+        let dir = tempdir()?;
+        let path = dir.path().join("gateway.db");
+        {
+            let db = Connection::open(&path)?;
+            db.execute_batch(include_str!("schema.sql"))?;
+            db.execute_batch(
+                "CREATE TABLE channels (
+                    name TEXT PRIMARY KEY CHECK(name IN ('telegram','whatsapp','ntfy')),
+                    binding TEXT NOT NULL
+                );
+                CREATE TABLE deliveries (
+                    request TEXT NOT NULL REFERENCES approvals(id),
+                    channel TEXT NOT NULL REFERENCES channels(name) ON DELETE CASCADE,
+                    nonce TEXT NOT NULL UNIQUE,
+                    message TEXT,
+                    state TEXT NOT NULL CHECK(state IN ('queued','sent','failed')),
+                    PRIMARY KEY(request,channel)
+                );
+                CREATE TRIGGER close_deliveries
+                AFTER UPDATE OF state ON approvals WHEN NEW.state != 'pending'
+                BEGIN
+                    DELETE FROM deliveries WHERE request=NEW.id;
+                END;
+                CREATE TABLE received_commands (
+                    fingerprint TEXT PRIMARY KEY,
+                    received INTEGER NOT NULL
+                );
+                INSERT INTO channels VALUES('telegram','test');",
+            )?;
+        }
+        let db = Store::open(&path, dir.path())?;
+        let version: i64 = db
+            .0
+            .query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        assert_eq!(version, MIGRATIONS.last().unwrap().0);
+        let schema: String = db.0.query_row(
+            "SELECT sql FROM sqlite_schema WHERE name='channels'",
+            [],
+            |row| row.get(0),
+        )?;
+        assert!(schema.contains("'webhook'"));
+        let binding: String =
+            db.0.query_row("SELECT binding FROM channels WHERE name='telegram'", [], |row| {
+                row.get(0)
+            })?;
+        assert_eq!(binding, "test");
+        drop(db);
+        let reopened = Store::open(&path, dir.path())?;
+        let version: i64 = reopened
+            .0
+            .query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        assert_eq!(version, MIGRATIONS.last().unwrap().0);
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_newer_schema_without_touching_it() -> Result<()> {
+        let dir = tempdir()?;
+        let path = dir.path().join("gateway.db");
+        let future = MIGRATIONS.last().unwrap().0 + 1;
+        {
+            let db = Connection::open(&path)?;
+            db.pragma_update(None, "user_version", future)?;
+        }
+        let error = Store::open(&path, dir.path()).err().expect("must reject");
+        assert!(error.to_string().contains("Downgrade is not supported"));
+        let db = Connection::open(&path)?;
+        let version: i64 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        assert_eq!(version, future);
+        Ok(())
+    }
 }

@@ -1,6 +1,4 @@
-PRAGMA journal_mode = WAL;
-PRAGMA foreign_keys = ON;
-PRAGMA secure_delete = ON;
+-- Baseline schema (migration 0 -> 1). Connection PRAGMAs live in Store::open.
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS agents (
     id INTEGER PRIMARY KEY, label TEXT NOT NULL, digest TEXT UNIQUE NOT NULL,

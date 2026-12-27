@@ -6,6 +6,10 @@
   wiped, running runs and workflows are marked interrupted, and the desktop
   rule is backfilled to deny (`src/store.rs`). Claim-first approval consume
   means a crash after commit never replays a side effect.
+- **Schema upgrades**: ordered migrations keyed by `PRAGMA user_version`
+  replace DDL sniffing, the connection waits up to 5 s on a busy database, and
+  a newer schema is refused with a clear unsupported-downgrade error
+  (`src/store.rs` unit tests).
 - **Restart semantics**: restart expires open approvals; the emergency lock
   survives restart and unlock leaves access paused (`src/emergency.rs`).
 - **Caps hold under pressure**: 32 global / 8 per-agent approvals, 256 KiB

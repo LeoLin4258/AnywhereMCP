@@ -40,10 +40,13 @@ State lives in a private directory outside the shared checkout.
 
 ## Storage
 
-Single SQLite connection behind a tokio mutex, WAL + `secure_delete`
-(`src/schema.sql`). Tables: settings, agents (token digests), approvals,
-activity, memory (FTS5) + embeddings, scopes, checkpoints, runs, workflows,
-connectors (sealed credentials), channels/deliveries/received_commands
+Single SQLite connection behind a tokio mutex, `busy_timeout=5000`, WAL +
+`secure_delete`. Schema changes run through ordered migrations keyed by
+`PRAGMA user_version` (`src/store.rs`; baseline in `src/schema.sql`). Opening a
+database written by a newer schema fails with an explicit downgrade message.
+Tables: settings, agents (token digests), approvals, activity, memory (FTS5) +
+embeddings, scopes, checkpoints, runs, workflows, connectors (sealed
+credentials), channels/deliveries/received_commands
 (`src/channels/schema.sql`). Crash recovery on open expires pending/approved
 requests and marks interrupted runs/workflows. Retention: runs ~500,
 checkpoints 20, deliveries deleted by trigger, chat commands 600 s; `activity`
