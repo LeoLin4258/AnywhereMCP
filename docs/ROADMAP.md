@@ -64,6 +64,8 @@ New structure: badges, what AnywhereMCP is and why (linked to audit, competitor 
 
 Runs after the feature scope is locked and before D1 UI work. Audit assets from the private `farrashaykar/konten` repo, sanitize anything that will be public, then produce the design system and wireframes for Connections, Approvals, Policies, Memory, Chat, Workflows, Models, Activity and Settings. Review in Figma and get approval before implementation.
 
+Draft ready on 2026-12-28: `docs/DESIGN.md` holds the tokens, the decision-ledger signature, page notes and open questions, and `docs/design/console.html` plus `docs/design/shots/` hold the reviewable screens. No private asset was copied. Direction and page details wait for owner approval before D1 UI work.
+
 ### D9: CI desktop builds and smoke jobs, issue #9
 
 A Tauri build job on windows, macos and ubuntu with signed artifact upload. Installer and npm wrapper smoke jobs already run in Checks. The existing 5-OS Checks matrix stays as it is. Done when desktop artifacts are downloadable for all three OSes and every smoke job is green.

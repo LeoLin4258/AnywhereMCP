@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AnywhereMCP · Desktop console design review</title>
+<style>
+@font-face{font-family:Geist;src:url('fonts/geist-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap;font-style:normal}
+:root{color-scheme:light;
+--paper:#f2f1ea;--surface:#fbfbf8;--surface-2:#ffffff;--ink:#18211b;--muted:#5c685f;--faint:#859087;
+--line:#d8ddd2;--line-strong:#bcc5b8;--accent:#1e5b44;--accent-hover:#174936;--accent-tint:#e3eee7;--accent-ink:#123d2d;
+--attention:#a96510;--attention-tint:#fbf1df;--attention-ink:#714207;--danger:#a53d30;--danger-tint:#f9e7e2;--danger-ink:#79291f;
+--rail:#111a16;--rail-2:#1a2620;--rail-text:#e7eee8;--rail-muted:#9fb0a4;--rail-line:#2a3a32;--rail-active:#d7f0e3;
+--brand:#f07b45;--on-accent:#ffffff;--shadow:0 12px 32px rgba(24,33,27,.14);--radius:9px;--radius-sm:6px;
+--mono:'Geist Mono',ui-monospace,'Cascadia Mono','SFMono-Regular',Consolas,monospace;}
+:root[data-theme=dark]{color-scheme:dark;
+--paper:#101612;--surface:#161e19;--surface-2:#1b241f;--ink:#edf2eb;--muted:#a4b2a8;--faint:#7c8d82;
+--on-accent:#08150e;--line:#28352e;--line-strong:#3a4a40;--accent:#7ac7a1;--accent-hover:#95d7b7;--accent-tint:#1f352a;--accent-ink:#b6e6cd;
+--attention:#edb25f;--attention-tint:#332817;--attention-ink:#ffd596;--danger:#f08c78;--danger-tint:#36211d;--danger-ink:#ffc2b2;
+--rail:#0d1310;--rail-2:#151f1a;--rail-muted:#90a296;--rail-line:#223128;--shadow:0 12px 32px rgba(0,0,0,.38)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Geist,'Segoe UI',system-ui,sans-serif}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.ic.lg{width:19px;height:19px}.ic.sm{width:13px;height:13px}
+code,pre,.mono{font-family:var(--mono)}
+code{font-size:12px}
+a{color:var(--accent);text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--attention);outline-offset:2px}
+::selection{background:var(--accent-tint)}
+#app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100dvh}
+.rail{position:sticky;top:0;height:100dvh;overflow:auto;display:flex;flex-direction:column;gap:16px;padding:18px 12px 12px;background:var(--rail);color:var(--rail-text)}
+.rail-brand{display:flex;align-items:center;gap:9px;padding:0 8px;font-size:16px;font-weight:680;letter-spacing:-.45px}
+.brand-mark{width:26px;height:26px;flex:none}
+.workspace{border:1px solid var(--rail-line);background:var(--rail-2);border-radius:8px;padding:10px 11px}
+.workspace-name{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+.workspace-path{display:block;margin-top:5px;color:var(--rail-muted);font:11px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:#76c69b;flex:none}
+.dot.paused{background:var(--attention)}
+.workspace-state{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:11.5px;color:var(--rail-muted)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-group{padding:10px 10px 5px;font-size:11px;font-weight:600;color:var(--rail-muted)}
+.nav button,.rail-bottom button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:none;color:var(--rail-muted);text-align:left;font-size:13px;font-weight:500}
+.nav button:hover,.rail-bottom button:hover{background:rgba(255,255,255,.05);color:var(--rail-text)}
+.nav button.active,.rail-bottom button.active{background:rgba(122,199,161,.12);color:var(--rail-active);box-shadow:inset 2px 0 0 #7ac7a1}
+.nav .count{margin-left:auto;font:600 10.5px var(--mono);color:#f7c88d;background:rgba(237,178,95,.13);padding:1px 6px;border-radius:4px}
+.rail-bottom{margin-top:auto;display:flex;flex-direction:column;gap:4px}
+.rail-meta{padding:10px;color:var(--rail-muted);font:10.5px/1.6 var(--mono)}
+.maincol{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;height:56px;flex:none;padding:0 20px 0 28px;border-bottom:1px solid var(--line);background:var(--surface)}
+.crumb{display:flex;align-items:center;gap:8px;min-width:0;font-size:12.5px;color:var(--muted)}
+.crumb strong{font-weight:570;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb .path{font-family:var(--mono);font-size:11.5px}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+.sync{font-size:11.5px;color:var(--muted);margin-right:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:7px 12px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:550;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--paper);border-color:var(--faint)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.danger{background:var(--danger-tint);border-color:transparent;color:var(--danger)}
+.btn.danger:hover:not(:disabled){border-color:var(--danger)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover:not(:disabled){background:var(--paper);color:var(--ink)}
+.btn.small{min-height:28px;padding:4px 9px;font-size:11.5px}
+.btn.kill{border-color:color-mix(in srgb,var(--danger) 40%,var(--line));color:var(--danger)}
+.btn.kill:hover{background:var(--danger-tint);border-color:var(--danger)}
+.iconbtn{display:inline-grid;place-items:center;width:32px;height:32px;flex:none;border:0;border-radius:7px;background:transparent;color:var(--muted)}
+.iconbtn:hover{background:var(--paper);color:var(--ink)}
+.content{width:100%;max-width:1120px;margin:0 auto;padding:26px 30px 56px}
+.page-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.page-head h1{font-size:24px;line-height:1.25;letter-spacing:-.6px;font-weight:650}
+.page-head p{margin-top:6px;color:var(--muted);font-size:13px;max-width:680px}
+.page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+.section{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.section:first-child{border-top:0;padding-top:0}
+.section-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.section-head h2{font-size:15px;font-weight:620;letter-spacing:-.2px}
+.section-head .actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.help{color:var(--muted);font-size:12px;line-height:1.55;margin:0 0 12px}
+.help.tight{margin:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:10px}
+.endpoint{display:flex;gap:8px;align-items:center;margin-top:10px}
+.codebox{flex:1;min-width:0;overflow-x:auto;font:12px/1.6 var(--mono);padding:8px 11px;border:1px solid var(--line);border-radius:6px;background:var(--paper);white-space:nowrap}
+.stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);margin-top:16px}
+.stat{padding:15px 16px 14px;border-left:1px solid var(--line);background:none;border-top:0;border-right:0;border-bottom:0;text-align:left;color:var(--ink);width:100%}
+.stat:first-child{border-left:0;padding-left:0}
+.stat .num{display:block;font:560 26px/1.2 var(--mono);letter-spacing:-1px}
+.stat .label{display:flex;align-items:center;gap:5px;margin-top:4px;color:var(--muted);font-size:12px}
+.stat:hover .label{color:var(--accent)}
+.notice{display:flex;align-items:center;gap:9px;margin-bottom:18px;padding:10px 12px;border-radius:7px;background:var(--accent-tint);color:var(--accent-ink);font-size:12.5px}
+.notice.attention{background:var(--attention-tint);color:var(--attention-ink)}
+.notice.danger{background:var(--danger-tint);color:var(--danger-ink)}
+.ledger{border-top:1px solid var(--line)}
+.entry{position:relative;padding:14px 14px 14px 18px;border-bottom:1px solid var(--line);background:var(--surface)}
+.entry::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line-strong)}
+.entry.pending::before{background:var(--attention)}
+.entry.approved::before{background:var(--accent)}
+.entry.denied::before{background:var(--danger)}
+.entry.neutral::before{background:var(--faint)}
+.entry-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.entry-head strong{font-weight:570;font-size:13.5px}
+.entry-head .right{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11.5px}
+.entry-meta{margin-top:4px;color:var(--muted);font:11px/1.5 var(--mono)}
+.entry-summary{margin-top:7px;font-size:13px;line-height:1.55}
+.entry p{margin-top:7px;font-size:13px;line-height:1.55;color:var(--ink)}
+.entry-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.entry details{margin-top:10px}
+summary{cursor:pointer;color:var(--accent);font-size:12px;font-weight:500}
+pre{margin:8px 0 0;padding:10px 12px;overflow:auto;max-height:240px;border:1px solid var(--line);border-radius:6px;background:var(--paper);font:11.5px/1.6 var(--mono)}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--muted);font:550 10.5px var(--mono);white-space:nowrap}
+.tag.pending{background:var(--attention-tint);color:var(--attention-ink);border-color:transparent}
+.tag.approved{background:var(--accent-tint);color:var(--accent-ink);border-color:transparent}
+.tag.denied{background:var(--danger-tint);color:var(--danger-ink);border-color:transparent}
+.diff{margin-top:11px;overflow:auto;border:1px solid var(--line);border-radius:7px;background:var(--surface-2);font:11.5px/1.65 var(--mono)}
+.dline{padding:2px 12px;white-space:pre-wrap}
+.dline.add{background:var(--accent-tint);color:var(--accent-ink)}
+.dline.del{background:var(--danger-tint);color:var(--danger-ink)}
+.dline.ctx{color:var(--muted)}
+.tabs{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:7px;background:var(--paper)}
+.tabs button{border:0;border-radius:5px;background:transparent;color:var(--muted);padding:5px 10px;font-size:12px;font-weight:550}
+.tabs button.active{background:var(--surface-2);color:var(--ink);box-shadow:0 1px 2px rgba(24,33,27,.08)}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>span,.field>label{font-size:12.5px;font-weight:550}
+.field small{color:var(--muted);font-size:11px;line-height:1.45}
+input,select,textarea{width:100%;min-height:35px;padding:7px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);font-size:13px}
+input[type=checkbox]{width:15px;height:15px;min-height:0;accent-color:var(--accent);padding:0;flex:none}
+textarea{resize:vertical;min-height:92px}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--accent-tint)}
+.check{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--muted)}
+.check input{margin-top:3px}
+.check strong{color:var(--ink);font-weight:550}
+.rule-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rule-row:last-child{border-bottom:0}
+.rule-row .name{flex:1;min-width:0}
+.rule-row .name code{font-size:12px}
+.rule-row .name small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.rule-group{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.rule-group button{padding:4px 9px;border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:11px}
+.rule-group button.active.allow{background:var(--accent);color:var(--on-accent)}
+.rule-group button.active.ask{background:var(--attention-tint);color:var(--attention-ink)}
+.rule-group button.active.deny{background:var(--danger-tint);color:var(--danger-ink)}
+.search-row{display:flex;gap:9px;align-items:center;margin-bottom:16px}
+.search-row input{flex:1}
+.progress{height:6px;border-radius:4px;background:var(--paper);overflow:hidden;flex:1}
+.progress span{display:block;height:100%;background:var(--accent)}
+.empty{padding:26px 18px;text-align:left;border:1px dashed var(--line-strong);border-radius:8px;background:var(--surface)}
+.empty strong{font-size:14px}
+.empty p{margin-top:6px;color:var(--muted);font-size:12.5px}
+.save-bar{position:sticky;bottom:14px;display:flex;align-items:center;gap:12px;margin-top:26px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);box-shadow:var(--shadow);font-size:11.5px;color:var(--muted)}
+.save-bar .actions{display:flex;gap:8px;margin-left:auto}
+.chat-panel{border:1px solid var(--line);border-radius:9px;background:var(--surface);overflow:hidden}
+.model-bar{display:flex;align-items:center;gap:9px;padding:13px 15px;border-bottom:1px solid var(--line);background:var(--surface)}
+.model-bar .name{font-weight:570;font-size:13px}
+.model-bar .endpoint{font:11px var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.transcript{padding:4px 16px 10px;max-height:440px;overflow:auto}
+.msg{padding:13px 0 12px;border-bottom:1px solid var(--line)}
+.msg:last-child{border-bottom:0}
+.msg .who{font:550 10.5px var(--mono);color:var(--muted);text-transform:none}
+.msg p{margin-top:7px;font-size:13px;line-height:1.6}
+.msg .sources{width:auto}
+.msg .sources pre{max-height:130px}
+.composer{border-top:1px solid var(--line);padding:13px 15px;background:var(--surface)}
+.composer-bottom{display:flex;align-items:center;gap:14px;margin-top:10px}
+.composer-bottom .check{font-size:11.5px}
+.composer-bottom button{margin-left:auto}
+.proposal{margin:10px 0 3px;border-left:3px solid var(--accent);padding:11px 12px;background:var(--paper);border-radius:0 6px 6px 0}
+.token-run{display:flex;gap:8px;margin-top:10px}
+.token-run input{flex:1}
+.drawer-scrim{position:fixed;inset:0;z-index:30;display:flex;justify-content:flex-end;background:rgba(10,15,12,.38)}
+.drawer{width:min(430px,100%);height:100%;overflow:auto;border-left:1px solid var(--line);background:var(--surface);padding:22px 22px 32px;box-shadow:var(--shadow)}
+.drawer-head{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.drawer-head h2{font-size:18px;font-weight:630;letter-spacing:-.35px}
+.drawer-head button{margin-left:auto}
+.drawer .field{margin-bottom:15px}
+.drawer-note{padding:10px 12px;border-radius:7px;background:var(--attention-tint);color:var(--attention-ink);font-size:12px;line-height:1.5}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media (max-width:1200px){.content{padding:24px 24px 48px}.rail{padding-left:9px;padding-right:9px}#app{grid-template-columns:216px minmax(0,1fr)}}
+@media (max-width:980px){.pair,.form-grid{grid-template-columns:1fr}.content{padding:22px 18px 44px}.stat-grid{grid-template-columns:1fr}.stat{padding:10px 0;border-left:0;border-top:1px solid var(--line)}.stat:first-child{border-top:0}.page-actions{gap:6px}.topbar{padding:0 14px 0 18px}.sync{display:none}}
+@media (max-width:760px){#app{display:block}.rail{position:static;height:auto;display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;padding:12px 12px 8px;gap:4px}.rail .workspace{width:100%;margin-bottom:6px}.rail nav{display:flex;flex-wrap:wrap;gap:3px;flex:1}.nav-group,.rail-meta{display:none}.nav button,.rail-bottom button{width:auto;padding:6px 8px;font-size:12px}.rail-bottom{margin-top:0;flex-direction:row}.rail-brand{font-size:14px;padding-right:7px}.content{padding:18px 14px 40px}.page-head h1{font-size:22px}.topbar .crumb .path{display:none}.rule-row{align-items:flex-start;flex-direction:column;gap:8px}.tabs{flex-wrap:wrap}}
+@media print{.rail,.topbar,.drawer-scrim{display:none}#app{display:block}.content{max-width:none}}
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><symbol id="i-layout-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+<symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></symbol>
+<symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol>
+<symbol id="i-message-square" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+<symbol id="i-boxes" viewBox="0 0 24 24"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+<symbol id="i-settings-2" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="i-octagon-x" viewBox="0 0 24 24"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+<symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
+<symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="10"/></symbol>
+<symbol id="i-git-compare" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></symbol>
+<symbol id="i-circle-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+<symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol></svg>
+<div id="app">
+  <aside class="rail">
+    <div class="rail-brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M1 27 14 4h6L7 27Zm11 0 9-16 10 16h-7l-3-5-3 5Z" fill="#f07b45"/></svg>AnywhereMCP</div>
+    <div class="workspace"><div class="workspace-name"><span class="dot"></span>shopfront</div><span class="workspace-path">~/src/shopfront</span><div class="workspace-state">Gateway running · local only</div></div>
+    <nav class="nav">
+      <span class="nav-group">Gateway</span>
+      <button data-nav="overview" data-page="overview"><svg class="ic " aria-hidden="true"><use href="#i-layout-dashboard"/></svg>Overview</button>
+      <button data-nav="connections" data-page="connections"><svg class="ic " aria-hidden="true"><use href="#i-monitor"/></svg>Connections</button>
+      <button data-nav="approvals" data-page="approvals"><svg class="ic " aria-hidden="true"><use href="#i-shield-check"/></svg>Approvals<span class="count">2</span></button>
+      <span class="nav-group">Workspace</span>
+      <button data-nav="policies" data-page="policies"><svg class="ic " aria-hidden="true"><use href="#i-sliders-horizontal"/></svg>Policies</button>
+      <button data-nav="memory" data-page="memory"><svg class="ic " aria-hidden="true"><use href="#i-database"/></svg>Memory</button>
+      <button data-nav="chat" data-page="chat"><svg class="ic " aria-hidden="true"><use href="#i-message-square"/></svg>Chat</button>
+      <button data-nav="models" data-page="models"><svg class="ic " aria-hidden="true"><use href="#i-cpu"/></svg>Models</button>
+      <span class="nav-group">Automate</span>
+      <button data-nav="workflows" data-page="workflows"><svg class="ic " aria-hidden="true"><use href="#i-boxes"/></svg>Workflows</button>
+      <button data-nav="activity" data-page="activity"><svg class="ic " aria-hidden="true"><use href="#i-activity"/></svg>Activity</button>
+    </nav>
+    <div class="rail-bottom"><button data-nav="settings" data-page="settings"><svg class="ic " aria-hidden="true"><use href="#i-settings-2"/></svg>Settings</button><div class="rail-meta">v2.0.0-beta.1<br>Owner API on 127.0.0.1:8932<br>Owner key read from admin.key</div></div>
+  </aside>
+  <div class="maincol">
+    <header class="topbar">
+      <div class="crumb"><span class="path">shopfront</span><svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg><strong id="crumb-page">Overview</strong></div>
+      <div class="topbar-actions"><span class="sync">Owner API · synced just now</span><button class="iconbtn" aria-label="Switch theme" data-theme-toggle><svg class="ic " aria-hidden="true"><use href="#i-moon"/></svg></button><button class="iconbtn" aria-label="Refresh" ><svg class="ic " aria-hidden="true"><use href="#i-refresh-cw"/></svg></button><button class="btn kill"><svg class="ic " aria-hidden="true"><use href="#i-octagon-x"/></svg>Kill switch</button></div>
+    </header>
+    <main class="content">
+      <section class="page" data-page="overview" ><div class="page-head"><div><h1>Overview</h1><p>The gateway at a glance: endpoint, pending decisions, and what agents did most recently.</p></div><div class="page-actions"><button class="btn " ><svg class="ic " aria-hidden="true"><use href="#i-pause"/></svg>Pause access</button><button class="btn primary" data-open-drawer><svg class="ic " aria-hidden="true"><use href="#i-plus"/></svg>Add connection</button></div></div>
+<div class="notice"><svg class="ic " aria-hidden="true"><use href="#i-circle-dot"/></svg><span><strong>Gateway running</strong> on loopback. Two requests are waiting for your review.</span></div>
+<section class="panel" style="padding:18px 20px 0">
+  <span class="mono" style="font-size:11px;color:var(--muted)">Streamable HTTP</span>
+  <h2 style="font-size:19px;letter-spacing:-.4px;margin-top:6px">MCP endpoint</h2>
+  <div class="endpoint"><div class="codebox">http://127.0.0.1:8931/mcp</div><button class="btn small" ><svg class="ic " aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div>
+  <p class="help" style="margin-top:9px;margin-bottom:0">Use an agent token as the Bearer credential in your MCP client. The owner API stays on 127.0.0.1:8932.</p>
+  <div class="stat-grid"><button class="stat"><span class="num">3</span><span class="label">Active connections <svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></button><button class="stat"><span class="num">2</span><span class="label">Awaiting review <svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></button><button class="stat"><span class="num">18</span><span class="label">Memory entries <svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></button></div>
+</section>
+<section class="section"><div class="section-head"><h2>Recent decisions</h2><div class="actions"><button class="btn ghost small" >View all activity</button><svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></div></div><div class="ledger">
+<article class="entry pending"><div class="entry-head"><strong>write_file</strong><span class="tag pending">Pending</span><span class="right mono">14:02:14</span></div><div class="entry-meta">Local coding agent #8 · src/checkout/totals.ts</div></article>
+<article class="entry approved"><div class="entry-head"><strong>memory_save</strong><span class="tag approved">Accepted</span><span class="right mono">14:06:12</span></div><div class="entry-meta">Local coding agent #8 · Handoff, finished 2.0 ms</div></article>
+<article class="entry approved"><div class="entry-head"><strong>git_summary</strong><span class="tag approved">Approved once</span><span class="right mono">13:40:18</span></div><div class="entry-meta">Release reviewer #7 · 10 most recent commits</div></article>
+</div></section></section>
+<section class="page" data-page="connections" hidden><div class="page-head"><div><h1>Connections</h1><p>Tokens and routes that let MCP clients reach this workspace. Every token has its own lease and scope.</p></div><div class="page-actions"><button class="btn primary" data-open-drawer><svg class="ic " aria-hidden="true"><use href="#i-plus"/></svg>Add connection</button></div></div>
+<div class="section-head"><h2>Gateway endpoint</h2><div class="actions"></div></div>
+<section class="panel">
+  <div class="endpoint"><div class="codebox">http://127.0.0.1:8931/mcp</div><button class="btn small" ><svg class="ic " aria-hidden="true"><use href="#i-copy"/></svg>Copy endpoint</button></div>
+  <p class="help" style="margin-top:10px;margin-bottom:0">Loopback only. Remote clients use an HTTPS tunnel you operate; only the MCP listener is forwarded, never the owner API.</p>
+  <div class="rule-row" style="margin-top:13px;padding-top:13px;border-top:1px solid var(--line)"><div class="name"><code>https://gateway.example.org/mcp</code><small>Allowed tunnel hostname · forwards only MCP traffic</small></div><button class="btn ghost small" >Forget URL</button></div>
+  <div class="rule-row"><div class="name"><code>https://dev.example.net/mcp</code><small>Allowed tunnel hostname · second of eight slots</small></div><button class="btn ghost small" >Forget URL</button></div>
+  <button class="btn ghost small" >Manage tunnels</button>
+</section>
+<section class="section"><div class="section-head"><h2>Active connections</h2><div class="actions"><span class="tag ">3 tokens</span></div></div><div class="ledger"><article class="entry approved">
+  <div class="entry-head"><strong>Claude Code #4</strong><span class="tag ">Read only</span><span class="right"><span class="tag approved">Active</span><button class="btn danger small" >Revoke</button></span></div>
+  <div class="entry-meta">Expires in 24 min · All read tools</div>
+</article><article class="entry approved">
+  <div class="entry-head"><strong>Release reviewer #7</strong><span class="tag ">Follow tool rules</span><span class="right"><span class="tag approved">Active</span><button class="btn danger small" >Revoke</button></span></div>
+  <div class="entry-meta">No lease until revoked · Scoped: git_summary, read_file, list_files</div>
+</article><article class="entry pending">
+  <div class="entry-head"><strong>Local coding agent #8</strong><span class="tag ">Follow tool rules</span><span class="right"><span class="tag approved">Active</span><button class="btn danger small" >Revoke</button></span></div>
+  <div class="entry-meta">Expires in 42 min · All tools, 2 running</div>
+</article></div><p class="help" style="margin-top:12px;margin-bottom:0">Read-only tokens cannot write or start jobs. Tool rules and approval windows apply to every connection.</p></section></section>
+<section class="page" data-page="approvals" hidden><div class="page-head"><div><h1>Approvals</h1><p>Requests that need your decision. Check the evidence, then approve once or reject.</p></div><div class="page-actions"><div class="tabs"><button class="active">Queue · 2</button><button data-nav="approvals-channels">Channels</button></div></div></div>
+<div class="notice attention"><svg class="ic " aria-hidden="true"><use href="#i-clock"/></svg><span><strong>2 pending.</strong> The first decision wins across this console, the CLI, and enabled channels. Unanswered requests expire.</span></div>
+<div class="section-head"><h2>Approval queue</h2><div class="actions"><span class="mono" style="font-size:11px;color:var(--muted)">Live, refreshes every 4 s</span></div></div>
+<div class="ledger">
+<article class="entry pending">
+  <div class="entry-head"><strong>write_file</strong><span class="tag pending">Pending</span><span class="right"><span class="mono">03:48</span> left</span></div>
+  <div class="entry-meta">Local coding agent #8 · Requested 14:02:14 · request a1f8c2</div>
+  <p class="entry-summary">Change 14 lines in <code>src/checkout/totals.ts</code>. The file revision is checked before the write.</p>
+  <div class="diff">
+    <div class="dline ctx">@@ export function calculateTotal(cart: Cart) {</div>
+    <div class="dline del">-  const tax = subtotal * 0.1</div>
+    <div class="dline del">-  return subtotal + tax</div>
+    <div class="dline add">+  const tax = roundMoney(subtotal * rates[cart.country])</div>
+    <div class="dline add">+  return roundMoney(subtotal + tax - cart.discount)</div>
+    <div class="dline ctx">+12 more lines in this file</div>
+  </div>
+  <details><summary>Request arguments</summary><pre>{
+  "path": "src/checkout/totals.ts",
+  "content": "export function calculateTotal(cart: Cart) { ... }",
+  "expected_revision": "8e39b1a2..."
+}</pre></details>
+  <div class="entry-meta">Telegram: accepted by provider · Review writes locally before resuming</div>
+  <div class="entry-actions"><button class="btn danger" >Reject</button><button class="btn primary" ><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg>Approve once</button></div>
+</article>
+<article class="entry pending">
+  <div class="entry-head"><strong>run_task</strong><span class="tag pending">Pending</span><span class="right"><span class="mono">01:12</span> left</span></div>
+  <div class="entry-meta">Release reviewer #7 · Requested 13:58:41 · request b83f90</div>
+  <p class="entry-summary">Run registered job <code>unit-tests</code> with fixed arguments and a 45 second timeout.</p>
+  <pre>{
+  "job": "unit-tests"
+}</pre>
+  <div class="entry-meta">Not sent to channels: job approval stays local</div>
+  <div class="entry-actions"><button class="btn danger" >Reject</button><button class="btn primary" ><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg>Approve once</button></div>
+</article>
+</div>
+
+<section class="section"><div class="section-head"><h2>Recently decided</h2><div class="actions"></div></div>
+<div class="ledger">
+<article class="entry approved"><div class="entry-head"><strong>git_summary</strong><span class="tag approved">Approved once</span><span class="right mono">13:40:18</span></div><div class="entry-meta">Release reviewer #7 · Owner approved at 13:40 · Agent resumed</div><p class="entry-summary">Read the last 10 commits from <code>shopfront</code>.</p></article>
+<article class="entry denied"><div class="entry-head"><strong>browser_snapshot</strong><span class="tag denied">Rejected</span><span class="right mono">12:16:02</span></div><div class="entry-meta">Local coding agent #8 · Owner rejected at 12:16 · Expired 30 seconds later</div><p class="entry-summary">Snapshot a local preview on port 5173.</p></article>
+</div></section></section>
+<section class="page" data-page="approvals-channels" hidden><div class="page-head"><div><h1>Approvals</h1><p>Requests that need your decision. Check the evidence, then approve once or reject.</p></div><div class="page-actions"><div class="tabs"><button data-nav="approvals">Queue · 2</button><button class="active">Channels</button></div></div></div>
+<div class="section-head"><h2>Approval channels</h2><div class="actions"></div></div>
+<p class="help">Enabled channels receive the agent number, tool name and expiry. Eligible read requests may include relative paths. Writes, memory edits and jobs stay locally reviewable. Alerts never contain tokens or file contents.</p>
+<div class="ledger"><article class="entry approved"><div class="entry-head"><strong>Telegram</strong><span class="tag approved">Enabled</span><span class="right"><button class="btn small" >Disable</button></span></div><div class="entry-meta">Private bot chat · Long polling · Accepted by provider</div></article><article class="entry neutral"><div class="entry-head"><strong>WhatsApp Business</strong><span class="tag ">Not configured</span><span class="right"><button class="btn ghost small" >Set up</button></span></div><div class="entry-meta">Signed webhook · Not configured on this host</div></article><article class="entry neutral"><div class="entry-head"><strong>Signed webhook</strong><span class="tag ">Not configured</span><span class="right"><button class="btn ghost small" >Set up</button></span></div><div class="entry-meta">Dedicated listener · Not configured on this host</div></article><article class="entry neutral"><div class="entry-head"><strong>ntfy</strong><span class="tag ">Not configured</span><span class="right"><button class="btn ghost small" >Set up</button></span></div><div class="entry-meta">Notification only · Not configured on this host</div></article></div>
+<div class="notice" style="margin-top:18px;margin-bottom:0"><svg class="ic " aria-hidden="true"><use href="#i-lock"/></svg><span>File paths are shared only when path sharing is enabled. An agent can never approve its own request.</span></div></section>
+<section class="page" data-page="policies" hidden><div class="page-head"><div><h1>Policies</h1><p>Defaults for new connections, tool permissions, and concurrent access. Existing token lifetimes stay unchanged.</p></div><div class="page-actions"><div class="tabs"><button class="active">Rules</button><button>Concurrency</button></div></div></div>
+<div class="section-head"><h2>Connection defaults</h2><div class="actions"></div></div>
+<section class="panel"><p class="help">Applied when a new token is issued. Override them per connection in Add connection.</p><div class="form-grid">
+  <label class="field"><span>Lifetime</span><select><option>Timed lease</option><option>No lease until revoked</option></select></label>
+  <label class="field"><span>Access</span><select><option>Read only</option><option>Follow tool rules</option></select></label>
+  <label class="field"><span>Lease in minutes</span><input value="60" inputmode="numeric"><small>1 to 1440 minutes. Shorter leases contain a leaked token.</small></label>
+  <label class="field"><span>Approval in minutes</span><input value="5" inputmode="numeric"><small>1 to 60 minutes. Token expiry can shorten the window.</small></label>
+</div></section>
+<section class="section"><div class="section-head"><h2>Tool permissions</h2><div class="actions"><span class="tag pending">Ask on writes and jobs</span></div></div><p class="help">Rules apply to all tokens. Read-only tokens can never write or start jobs. Changing a rule takes effect for every token after saving.</p><div class="panel" style="padding:4px 16px"><div class="rule-row"><div class="name"><code>list_files</code><small>List up to 500 entries in one directory</small></div><div class="rule-group" role="group" aria-label="Rule for list_files"><button class="allow active">Allow</button><button class="ask ">Ask</button><button class="deny ">Deny</button></div></div><div class="rule-row"><div class="name"><code>read_file</code><small>Read a text file up to 128 KiB</small></div><div class="rule-group" role="group" aria-label="Rule for read_file"><button class="allow ">Allow</button><button class="ask active">Ask</button><button class="deny ">Deny</button></div></div><div class="rule-row"><div class="name"><code>git_summary</code><small>Read commits, diffs and branch status</small></div><div class="rule-group" role="group" aria-label="Rule for git_summary"><button class="allow active">Allow</button><button class="ask ">Ask</button><button class="deny ">Deny</button></div></div><div class="rule-row"><div class="name"><code>write_file</code><small>Replace a file after a digest check</small></div><div class="rule-group" role="group" aria-label="Rule for write_file"><button class="allow ">Allow</button><button class="ask active">Ask</button><button class="deny ">Deny</button></div></div><div class="rule-row"><div class="name"><code>memory_save</code><small>Store a note or handoff in shared memory</small></div><div class="rule-group" role="group" aria-label="Rule for memory_save"><button class="allow active">Allow</button><button class="ask ">Ask</button><button class="deny ">Deny</button></div></div><div class="rule-row"><div class="name"><code>memory_search</code><small>Search notes by keyword or embeddings</small></div><div class="rule-group" role="group" aria-label="Rule for memory_search"><button class="allow active">Allow</button><button class="ask ">Ask</button><button class="deny ">Deny</button></div></div><div class="rule-row"><div class="name"><code>connector_call</code><small>Query a registered read-only connector</small></div><div class="rule-group" role="group" aria-label="Rule for connector_call"><button class="allow ">Allow</button><button class="ask active">Ask</button><button class="deny ">Deny</button></div></div><div class="rule-row"><div class="name"><code>run_task</code><small>Run a fixed job from jobs.toml</small></div><div class="rule-group" role="group" aria-label="Rule for run_task"><button class="allow ">Allow</button><button class="ask ">Ask</button><button class="deny active">Deny</button></div></div><div class="rule-row"><div class="name"><code>browser_snapshot</code><small>Interact with a disposable browser preview</small></div><div class="rule-group" role="group" aria-label="Rule for browser_snapshot"><button class="allow ">Allow</button><button class="ask active">Ask</button><button class="deny ">Deny</button></div></div></div></section>
+<section class="section"><div class="section-head"><h2>Concurrent access</h2><div class="actions"><div class="tabs"><button>One agent</button><button class="active">Multiple agents</button></div></div></div>
+<section class="panel"><div class="form-grid">
+  <label class="field"><span>Active agents</span><select><option>8 tokens</option></select><small>Maximum distinct tokens using tools together.</small></label>
+  <label class="field"><span>Parallel tool calls</span><select><option>8 calls</option></select><small>Combined limit, including calls from the same token.</small></label>
+  <label class="field"><span>Idle hold in seconds</span><input value="0"><small>Reserve the slot after a call. Use 0 to release immediately.</small></label>
+  <label class="field"><span>Tunnel hostnames</span><select><option>8 routes</option></select><small>2 registered. Manage URLs under Connections.</small></label>
+</div>
+<div class="rule-row" style="margin-top:14px"><div class="name"><code>Claude Code #4</code><small>Idle · 45 s remaining</small></div><button class="btn small" >Release slot</button></div>
+<div class="rule-row"><div class="name"><code>Local coding agent #8</code><small><span class="mono">2</span> running tool calls</small></div><span class="tag pending">Running</span></div></section></section>
+<div class="save-bar"><svg class="ic " aria-hidden="true"><use href="#i-file-text"/></svg><span>Saving expires open approvals. Existing token lifetimes stay unchanged. Tool rules apply to all connections.</span><div class="actions"><button class="btn ghost" >Discard edits</button><button class="btn primary" >Save policy</button></div></div></section>
+<section class="page" data-page="memory" hidden><div class="page-head"><div><h1>Memory</h1><p>Notes and handoffs shared between sessions and agents. Entries never contain secrets.</p></div><div class="page-actions"><button class="btn " ><svg class="ic " aria-hidden="true"><use href="#i-download"/></svg>Export</button><button class="btn primary" ><svg class="ic " aria-hidden="true"><use href="#i-plus"/></svg>New entry</button></div></div>
+<div class="search-row"><label class="sr-only" for="memory-query">Search memory</label><input id="memory-query" type="search" placeholder="Search notes and handoffs"><div class="tabs"><button>Keyword</button><button class="active">Hybrid</button><button>Semantic</button></div><button class="btn " ><svg class="ic " aria-hidden="true"><use href="#i-search"/></svg>Search</button></div>
+<div class="notice"><svg class="ic " aria-hidden="true"><use href="#i-database"/></svg><span><strong>18 shared entries.</strong> Hybrid search is active. All 18 entries are indexed; edit embedding settings under Models.</span></div>
+<section><div class="section-head"><h2>Shared entries</h2><div class="actions"><span class="mono" style="font-size:11px;color:var(--muted)">Newest first</span></div></div><div class="ledger"><article class="entry pending"><div class="entry-head"><strong>Checkout totals now use country-specific rates. Discounts are subtracted b...</strong><span class="right"><span class="tag ">Handoff</span><button class="iconbtn" aria-label="Delete entry" ><svg class="ic " aria-hidden="true"><use href="#i-trash-2"/></svg></button></span></div><div class="entry-meta">Local coding agent #8 · Today 14:05 · Similarity 0.83</div><p class="entry-summary">Checkout totals now use country-specific rates. Discounts are subtracted before returning the rounded total. Still missing: fixture for an empty cart and review of the rounding helper.</p></article><article class="entry neutral"><div class="entry-head"><strong>Keep Stripe webhook tests local. Use the recorded fixture instead of live ...</strong><span class="right"><span class="tag ">Note</span><button class="iconbtn" aria-label="Delete entry" ><svg class="ic " aria-hidden="true"><use href="#i-trash-2"/></svg></button></span></div><div class="entry-meta">Owner · Today 11:26 · </div><p class="entry-summary">Keep Stripe webhook tests local. Use the recorded fixture instead of live credentials. The package-linux job runs with the same glibc floor as the release bundle.</p></article><article class="entry neutral"><div class="entry-head"><strong>The currency list fixture changed. Re-run unit-tests before editing the to...</strong><span class="right"><span class="tag ">Handoff</span><button class="iconbtn" aria-label="Delete entry" ><svg class="ic " aria-hidden="true"><use href="#i-trash-2"/></svg></button></span></div><div class="entry-meta">Release reviewer #7 · Yesterday 18:42 · </div><p class="entry-summary">The currency list fixture changed. Re-run unit-tests before editing the totals module again. Country-specific display precision stays in the UI layer.</p></article><article class="entry neutral"><div class="entry-head"><strong>Approval channel: Telegram accepts delivery for reads and job summaries. W...</strong><span class="right"><span class="tag ">Note</span><button class="iconbtn" aria-label="Delete entry" ><svg class="ic " aria-hidden="true"><use href="#i-trash-2"/></svg></button></span></div><div class="entry-meta">Owner · Dec 26, 09:30 · </div><p class="entry-summary">Approval channel: Telegram accepts delivery for reads and job summaries. Writes and memory edits still need local review.</p></article></div>
+<p class="help" style="margin-top:12px">Export downloads unencrypted JSON. Agents with memory access can read these entries. Leave out credentials, tokens and personal data.</p></section></section>
+<section class="page" data-page="chat" hidden><div class="page-head"><div><h1>Chat</h1><p>Ask the local model about this workspace. Suggested tools run through your agent token and its policy.</p></div><div class="page-actions"><button class="btn ghost" >Clear chat</button><button class="iconbtn" aria-label="Chat settings" ><svg class="ic " aria-hidden="true"><use href="#i-settings-2"/></svg></button></div></div>
+<section class="chat-panel">
+  <div class="model-bar"><svg class="ic lg" aria-hidden="true"><use href="#i-cpu"/></svg><div style="min-width:0"><div class="name">llama3.2</div><div class="endpoint">Ollama · http://127.0.0.1:11434</div></div><span style="margin-left:auto"><span class="tag approved">Local model</span></span></div>
+  <div class="transcript">
+    <article class="msg"><div class="who">YOU · 14:04</div><p>Summarize the checkout changes since yesterday and leave a handoff if anything is unfinished.</p></article>
+    <article class="msg"><div class="who">LLAMA3.2</div><p>Totals switched from the flat 10% tax to a country-specific rate table. Discounts now apply before rounding. Two pieces are unfinished: the empty-cart fixture and a review of the rounding helper.</p><details class="sources"><summary>Shared context · 2 entries</summary><pre>[12] Checkout totals now use country-specific rates...
+[15] The currency list fixture changed...</pre></details>
+      <div class="proposal"><div style="display:flex;align-items:center;gap:8px"><svg class="ic " aria-hidden="true"><use href="#i-database"/></svg><strong>memory_save</strong><span class="tag ">Suggested tool</span></div><pre>{
+  "kind": "handoff",
+  "body": "Totals now use country rates. Empty-cart fixture still missing."
+}</pre><p style="margin-top:4px;font-size:11.5px;color:var(--muted)">Check the arguments. Your agent policy applies. The result stays in this tab.</p><div class="token-run"><input type="password" placeholder="Agent token" aria-label="Agent token" autocomplete="off"><button class="btn primary" >Submit request</button></div></div>
+    </article>
+  </div>
+  <div class="composer"><label class="sr-only" for="chat-input">Write a message</label><textarea id="chat-input" placeholder="Ask about this workspace"></textarea><div class="composer-bottom"><label class="check"><input type="checkbox" checked> Use shared memory</label><label class="check"><input type="checkbox" checked> Suggest tools</label><button class="btn primary" ><svg class="ic " aria-hidden="true"><use href="#i-arrow-up"/></svg>Send</button></div></div>
+</section></section>
+<section class="page" data-page="workflows" hidden><div class="page-head"><div><h1>Workflows</h1><p>Run registered jobs in sequence. Each step requires Allow. A failed step stops the run and its schedule.</p></div><div class="page-actions"><button class="btn primary" ><svg class="ic " aria-hidden="true"><use href="#i-plus"/></svg>New workflow</button></div></div>
+<div class="section-head"><h2>Workflows</h2><div class="actions"><span class="tag ">2 registered</span></div></div><div class="ledger"><article class="entry approved"><div class="entry-head"><strong>Release checks</strong><span class="tag ">Manual</span><span class="right"><button class="btn primary small" ><svg class="ic " aria-hidden="true"><use href="#i-play"/></svg>Run</button><button class="btn ghost small" >Duplicate</button><button class="btn small" >Edit</button><button class="btn danger small" >Delete</button></span></div><div class="entry-meta">Idle · last run 13:42 · 3 steps · Each step requires Allow</div><div class="entry-summary mono" style="font-size:12px">unit-tests → lint → package-linux</div></article><article class="entry neutral"><div class="entry-head"><strong>Nightly index rebuild</strong><span class="tag ">Every 360 minutes</span><span class="right"><button class="btn small" ><svg class="ic " aria-hidden="true"><use href="#i-play"/></svg>Run</button><button class="btn ghost small" >Duplicate</button><button class="btn small" >Edit</button><button class="btn danger small" >Delete</button></span></div><div class="entry-meta">Scheduled · next at 02:00 · 1 steps · Each step requires Allow</div><div class="entry-summary mono" style="font-size:12px">rebuild-index</div></article></div>
+<section class="section"><div class="section-head"><h2>Registered jobs</h2><div class="actions"><button class="btn ghost small" >jobs.toml guide</button></div></div><p class="help">Define fixed commands in <code>jobs.toml</code> in the state directory. Restart the gateway to load changes. Run-task jobs stay denied until their policy is changed.</p><div class="ledger"><article class="entry neutral"><div class="entry-head"><strong>unit-tests</strong><span class="tag denied">Deny</span><span class="right"><span class="tag ">45 s</span></span></div><div class="entry-meta">245 ms last run</div><pre>node test/run.js</pre></article><article class="entry neutral"><div class="entry-head"><strong>lint</strong><span class="tag approved">Allow</span><span class="right"><span class="tag ">90 s</span></span></div><div class="entry-meta">Node 24, workspace root</div><pre>npm run check --prefix web</pre></article><article class="entry neutral"><div class="entry-head"><strong>package-linux</strong><span class="tag denied">Deny</span><span class="right"><span class="tag ">300 s</span></span></div><div class="entry-meta">Docker isolated · 512 MiB per process</div><pre>python packaging/linux.py dist</pre></article></div></section></section>
+<section class="page" data-page="models" hidden><div class="page-head"><div><h1>Models</h1><p>Choose installed models for chat and semantic memory. Credentials and model servers stay on this host.</p></div><div class="page-actions"></div></div>
+<div class="pair"><section class="panel">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><svg class="ic lg" aria-hidden="true"><use href="#i-message-square"/></svg><h2 style="font-size:15px;font-weight:620">Chat model</h2></div>
+  <p class="help">Answers questions and suggests actions. Tool proposals still follow agent policy.</p>
+  <div class="stack">
+    <label class="field"><span>Provider</span><select><option>Ollama</option><option>Open AI compatible / LM Studio</option><option>Off</option></select></label>
+    <label class="field"><span>Model name</span><input value="llama3.2"><small>Use Find models to list models installed on this host.</small></label>
+  </div>
+  <div class="codebox" style="margin-top:12px;overflow:hidden;text-overflow:ellipsis">http://127.0.0.1:11434</div>
+  <label class="check" style="margin-top:13px"><input type="checkbox"><span>This host is local. Remote endpoints need explicit consent before sending messages, context and enabled tool descriptions.</span></label>
+  <div style="display:flex;align-items:center;gap:8px;margin-top:14px"><button class="btn " >Find models</button><button class="btn " >Test model</button><span style="margin-left:auto"><span class="tag approved">Chat test passed</span></span></div>
+</section><section class="panel">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><svg class="ic lg" aria-hidden="true"><use href="#i-cpu"/></svg><h2 style="font-size:15px;font-weight:620">Embeddings model</h2></div>
+  <p class="help">Finds entries with similar meaning. Changing models clears vectors and keeps the text.</p>
+  <div class="stack">
+    <label class="field"><span>Provider</span><select><option>Ollama</option><option>Open AI compatible / LM Studio</option><option>Off</option></select></label>
+    <label class="field"><span>Model name</span><input value="nomic-embed-text"><small>Use Find models to list models installed on this host.</small></label>
+  </div>
+  <div class="codebox" style="margin-top:12px;overflow:hidden;text-overflow:ellipsis">http://127.0.0.1:11434</div>
+  <label class="check" style="margin-top:13px"><input type="checkbox"><span>This host is local. Remote endpoints need explicit consent before sending notes, handoffs and searches.</span></label>
+  <div style="display:flex;align-items:center;gap:8px;margin-top:14px"><button class="btn " >Find models</button><button class="btn " >Test model</button><span style="margin-left:auto"><span class="tag approved">768 dimensions</span></span></div>
+</section></div>
+<section class="section"><div class="section-head"><h2>Memory index</h2><div class="actions"></div></div>
+<section class="panel"><div class="form-grid">
+  <label class="field"><span>Default search</span><select><option>Hybrid</option><option>Semantic</option><option>Keyword</option></select><small>Combines phrase and meaning. Keyword works without a model.</small></label>
+  <label class="field"><span>Retention in days</span><input value="0"><small>Use 0 to keep entries until manually deleted. Changing this can remove older notes.</small></label>
+  <label class="field"><span>Minimum similarity</span><input value="0.25"></label>
+  <div class="field"><span><strong>18 of 18 indexed</strong></span><div class="progress"><span style="width:100%"></span></div><small>768 stored vector dimensions · embedding model nomic-embed-text</small></div>
+</div><p class="help" style="margin-top:14px;margin-bottom:0">Changing embedding models clears vectors and keeps the original text. Clearing the index does not delete notes.</p><div class="entry-actions" style="margin-top:14px"><button class="btn " >Clear index</button><button class="btn " ><svg class="ic " aria-hidden="true"><use href="#i-rotate-cw"/></svg>Rebuild index</button></div></section></section>
+<div class="save-bar"><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Chat test passed. Embedding test passed: 768 dimensions. Both endpoints are local.</span><div class="actions"><button class="btn ghost" >Discard edits</button><button class="btn primary" >Save settings</button></div></div></section>
+<section class="page" data-page="activity" hidden><div class="page-head"><div><h1>Activity</h1><p>Up to 100 recent tool runs and events. Export contains no arguments or results.</p></div><div class="page-actions"><select aria-label="Filter by connection" style="width:auto;min-width:180px"><option>All connections</option><option>Local coding agent</option><option>Release reviewer</option></select><button class="btn " ><svg class="ic " aria-hidden="true"><use href="#i-download"/></svg>Export activity</button></div></div>
+<section><div class="section-head"><h2>Tool runs</h2><div class="actions"><span class="mono" style="font-size:11px;color:var(--muted)">Today</span></div></div><div class="ledger"><article class="entry approved"><div class="entry-head"><strong>memory_save</strong><span class="tag approved">Accepted</span><span class="right mono">2.0 ms</span></div><div class="entry-meta">14:06:12 · Local coding agent #8 · 2.0 ms</div></article><article class="entry pending"><div class="entry-head"><strong>write_file</strong><span class="tag pending">Awaiting review</span><span class="right mono"></span></div><div class="entry-meta">14:02:18 · Local coding agent #8 · Waiting for a decision</div></article><article class="entry approved"><div class="entry-head"><strong>git_summary</strong><span class="tag approved">Accepted</span><span class="right mono">1.8 ms</span></div><div class="entry-meta">13:58:44 · Release reviewer #7 · 1.8 ms</div></article><article class="entry approved"><div class="entry-head"><strong>run_task · unit-tests</strong><span class="tag approved">Completed</span><span class="right mono">18.6 s</span></div><div class="entry-meta">13:42:10 · Release reviewer #7 · 18.6 s</div></article><article class="entry denied"><div class="entry-head"><strong>browser_snapshot</strong><span class="tag denied">Rejected</span><span class="right mono">1.1 s</span></div><div class="entry-meta">12:16:02 · Local coding agent #8 · 1.1 s</div></article></div></section>
+<section class="section"><div class="section-head"><h2>File recovery</h2><div class="actions"><button class="btn ghost small" >Disable and erase</button></div></div><p class="help">Keep the last 20 writes made through this gateway. Copies are unencrypted and live in the private database. Rollback checks the file revision first.</p><div class="ledger"><article class="entry neutral"><div class="entry-head"><strong><code>src/checkout/totals.ts</code></strong><span class="tag ">Updated</span><span class="right"><button class="btn small" >Roll back</button></span></div><div class="entry-meta">#184 · Local coding agent #8 · Today 13:08 · Revision checked before restore</div></article><article class="entry neutral"><div class="entry-head"><strong><code>src/checkout/currency.ts</code></strong><span class="tag ">Created</span><span class="right"><button class="btn small" >Roll back</button></span></div><div class="entry-meta">#183 · Local coding agent #8 · Today 13:03 · Revision checked before restore</div></article></div></section>
+<section class="section"><div class="section-head"><h2>Event log</h2><div class="actions"><span class="mono" style="font-size:11px;color:var(--muted)">Last 5 of 100 events</span></div></div><div class="ledger">
+<article class="entry neutral"><div class="entry-head"><strong>kill_switch</strong><span class="tag ">Not triggered</span><span class="right mono">12:01:04</span></div><div class="entry-meta">Self-check from owner console · No mutating call made</div></article>
+<article class="entry approved"><div class="entry-head"><strong>policy</strong><span class="tag approved">Accepted</span><span class="right mono">11:26:42</span></div><div class="entry-meta">Owner · Updated tool permission for run_task to Deny</div></article>
+<article class="entry approved"><div class="entry-head"><strong>tunnel</strong><span class="tag approved">Accepted</span><span class="right mono">09:12:26</span></div><div class="entry-meta">Owner · Registered gateway.example.org/mcp</div></article>
+</div></section></section>
+<section class="page" data-page="settings" hidden><div class="page-head"><div><h1>Settings</h1><p>Desktop app, appearance, connectors and virtual desktop. The gateway itself stays owned by the CLI and this host.</p></div><div class="page-actions"></div></div>
+<div class="section-head"><h2>Desktop app</h2><div class="actions"></div></div>
+<section class="panel"><div class="rule-row" style="border-top:0;padding-top:0"><div class="name"><span><strong>Owner key loaded from admin.key</strong></span><small>~/.anywheremcp/admin.key · only sent to the loopback owner API</small></div><span class="tag approved">Verified</span></div>
+<div class="rule-row"><div class="name"><span><strong>Gateway attached to this app</strong></span><small>shopfront · v2.0.0-beta.1 · MCP 127.0.0.1:8931 · Owner API 127.0.0.1:8932</small></div><span class="tag ">Local</span></div>
+<div class="rule-row"><div class="name"><span><strong>Keep running in the tray when the window closes</strong></span><small>Open the console again from the tray. Pause access and Kill switch remain available there.</small></div><label class="check"><input type="checkbox" checked><span class="sr-only">Keep running in tray</span></label></div>
+<div class="rule-row"><div class="name"><span><strong>Close window</strong></span><small>Quitting the gateway from the tray stops access until the next start.</small></div><button class="btn small" >Close window</button></div></section>
+<section class="section"><div class="section-head"><h2>Appearance</h2><div class="actions"></div></div>
+<section class="panel"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="font-size:12.5px;font-weight:550">Theme</span><div class="tabs"><button class="active">Light</button><button>Dark</button><button>System</button></div><span class="help tight">Follow the host setting by default.</span></div></section></section>
+<section class="section"><div class="section-head"><h2>Connectors</h2><div class="actions"></div></div><p class="help">Each connection needs an enabled job, a write-capable token and a matching policy. Replacing a credential disables the connection.</p><div class="ledger">
+<article class="entry approved"><div class="entry-head"><strong>release-notes</strong><span class="tag approved">Enabled</span><span class="right"><button class="btn small" >Disable</button></span></div><div class="entry-meta">github · Repository: farrashaykar/shopfront · Token stored · Last ten commits in this workspace</div><p class="entry-summary">Read-only reporting view. The credential lives in the local vault; replacing it resets access.</p></article>
+<article class="entry neutral"><div class="entry-head"><strong>payments-report</strong><span class="tag ">Disabled</span><span class="right"><button class="btn small" >Enable</button></span></div><div class="entry-meta">sqlite view · View: daily_sales_summary · No credential required</div><p class="entry-summary">Exposes rows from a fixed, read-only SQLite view. No credentials to collect.</p></article>
+</div></section>
+<section class="section"><div class="section-head"><h2>Virtual desktop</h2><div class="actions"><span class="tag ">Linux and Xvfb only</span></div></div><p class="help">Starts under your account on a separate Linux display. Keep the preview visible while sharing: after five seconds without a preview, agents lose control.</p><section class="panel"><div class="empty" style="border:0;background:transparent;padding:20px 0"><strong>No virtual desktop running</strong><p>The live 960 × 600 preview appears here while a session is active. Start it only for a test application with no credentials.</p><div style="margin-top:14px"><button class="btn primary" >Start desktop</button></div></div></section></section></section>
+    </main>
+  </div>
+</div>
+<div class="drawer-scrim" hidden data-drawer>
+  <div class="drawer" role="dialog" aria-modal="true" aria-label="Add connection">
+    <div class="drawer-head"><h2>New connection</h2><button class="iconbtn" aria-label="Close" data-close-drawer><svg class="ic " aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <p class="help">Create a scoped token for one MCP client. The token is shown once.</p>
+    <label class="field"><span>Agent name</span><input placeholder="Coding assistant" maxlength="48"></label>
+    <div class="form-grid">
+      <label class="field"><span>Access</span><select><option>Read only</option><option>Follow tool rules</option></select></label>
+      <label class="field"><span>Lifetime</span><select><option>Timed lease</option><option>No lease until revoked</option></select></label>
+    </div>
+    <label class="field" style="margin-top:15px"><span>Lease in minutes</span><input value="60"><small>1 to 1440 minutes.</small></label>
+    <label class="check"><input type="checkbox"><span><strong>Limit this connection to selected tools</strong><br>Defaults and read-only restrictions still apply.</span></label>
+    <div class="stack" style="margin-top:14px">
+      <label class="check"><input type="checkbox" checked><code>list_files</code></label>
+      <label class="check"><input type="checkbox" checked><code>read_file</code></label>
+      <label class="check"><input type="checkbox" checked><code>git_summary</code></label>
+      <label class="check"><input type="checkbox"><code>write_file</code></label>
+    </div>
+    <p class="drawer-note" style="margin-top:18px">The token is tied to this connection only. Revoking it cancels its pending approvals.</p>
+    <div class="entry-actions"><button class="btn " data-close-drawer>Cancel</button><button class="btn primary" >Create token</button></div>
+  </div>
+</div>
+<script>
+const labels = {"overview":"Overview","connections":"Connections","approvals":"Approvals","approvals-channels":"Approvals · Channels","policies":"Policies","memory":"Memory","chat":"Chat","workflows":"Workflows","models":"Models","activity":"Activity","settings":"Settings"}
+const pages = [...document.querySelectorAll('.page')]
+const links = [...document.querySelectorAll('[data-nav]')]
+function show(name, updateHash = true) {
+  if (!labels[name]) name = 'overview'
+  const active = name === 'approvals-channels' ? 'approvals' : name
+  pages.forEach(p => p.hidden = p.dataset.page !== name)
+  document.querySelectorAll('.nav [data-nav],.rail-bottom [data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === active))
+  document.getElementById('crumb-page').textContent = labels[name]
+  if (updateHash) history.replaceState(null, '', '#' + name)
+}
+links.forEach(b => b.addEventListener('click', () => show(b.dataset.nav)))
+const drawer = document.querySelector('[data-drawer]')
+document.querySelectorAll('[data-open-drawer]').forEach(b => b.addEventListener('click', () => { drawer.hidden = false }))
+document.querySelectorAll('[data-close-drawer]').forEach(b => b.addEventListener('click', () => { drawer.hidden = true }))
+drawer.addEventListener('click', (e) => { if (e.target === drawer) drawer.hidden = true })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') drawer.hidden = true })
+document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+  const dark = document.documentElement.dataset.theme !== 'dark'
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  b.innerHTML = dark ? '<svg class="ic " aria-hidden="true"><use href="#i-sun"/></svg>' : '<svg class="ic " aria-hidden="true"><use href="#i-moon"/></svg>'
+  b.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme')
+}))
+const params = new URLSearchParams(location.search)
+if (params.get('theme') === 'dark') {
+  document.documentElement.dataset.theme = 'dark'
+  document.querySelector('[data-theme-toggle]').innerHTML = '<svg class="ic " aria-hidden="true"><use href="#i-sun"/></svg>'
+}
+show(params.get('page') || location.hash.slice(1) || 'overview', false)
+</script>
+</body>
+</html>
