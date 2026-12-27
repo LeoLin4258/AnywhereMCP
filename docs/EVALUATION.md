@@ -97,7 +97,7 @@ Soak testing is separate: dispatch the **Soak** workflow for the 6 hour CI run, 
 
 - Evaluation job: green on run `52163507518`; numbers above.
 - Competitive job: green, with Bifrost measured and Docker MCP Gateway and Obot blocked for the reasons above.
-- Soak: not run yet. The 6 hour CI soak and 24 hour procedure are scheduled for v2.1.0.
+- Soak: a 6 hour CI soak was dispatched on commit `e17fa53` as run [52165444543](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52165444543). Result pending review; the 24 hour procedure remains self-hosted.
 
 ## Naming history
 
