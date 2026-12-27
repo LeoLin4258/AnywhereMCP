@@ -15,6 +15,8 @@ type Migration = fn(&Transaction<'_>) -> Result<()>;
 // Ordered schema migrations. Each step runs once in a transaction and bumps
 // PRAGMA user_version to its target. Append new steps; never edit old ones.
 const MIGRATIONS: &[(i64, Migration)] = &[(1, migrate_0_to_1)];
+const ACTIVITY_LIMIT: i64 = 1000;
+pub(crate) const NOTE_LIMIT: i64 = 10_000;
 
 pub fn now() -> i64 {
     SystemTime::now()
@@ -91,6 +93,11 @@ impl Store {
         self.0.execute(
             "INSERT INTO activity(at,actor,operation,outcome) VALUES (?,?,?,?)",
             params![now(), actor, op, outcome],
+        )?;
+        self.0.execute(
+            "DELETE FROM activity WHERE id < COALESCE(
+                (SELECT id FROM activity ORDER BY id DESC LIMIT 1 OFFSET ?1), 0)",
+            [ACTIVITY_LIMIT - 1],
         )?;
         Ok(())
     }
@@ -411,6 +418,12 @@ impl Store {
             "Remove credentials before saving to shared memory"
         );
         let savepoint = rusqlite::Savepoint::new(&mut self.0)?;
+        let count: i64 =
+            savepoint.query_row("SELECT count(*) FROM memory", [], |row| row.get(0))?;
+        ensure!(
+            count < NOTE_LIMIT,
+            "Shared memory is full ({NOTE_LIMIT} entries). Delete old entries before saving a new one."
+        );
         savepoint.execute("INSERT INTO note_sequence DEFAULT VALUES", [])?;
         let id = savepoint.last_insert_rowid();
         savepoint.execute("DELETE FROM note_sequence WHERE id<>?", [id])?;
@@ -567,6 +580,52 @@ mod tests {
             .0
             .query_row("PRAGMA user_version", [], |row| row.get(0))?;
         assert_eq!(version, MIGRATIONS.last().unwrap().0);
+        Ok(())
+    }
+
+    #[test]
+    fn audit_keeps_a_capped_ring_of_recent_activity() -> Result<()> {
+        let dir = tempdir()?;
+        let db = Store::open(&dir.path().join("gateway.db"), dir.path())?;
+        for i in 0..=ACTIVITY_LIMIT + 4 {
+            db.audit("test", &format!("op {i}"), "ok")?;
+        }
+        let count: i64 =
+            db.0.query_row("SELECT count(*) FROM activity", [], |row| row.get(0))?;
+        assert_eq!(count, ACTIVITY_LIMIT);
+        let oldest: String = db.0.query_row(
+            "SELECT operation FROM activity ORDER BY id LIMIT 1",
+            [],
+            |row| row.get(0),
+        )?;
+        assert_eq!(oldest, "op 5");
+        let logs = db.logs()?;
+        assert_eq!(logs.as_array().unwrap().len(), 100);
+        assert_eq!(logs[0]["operation"], format!("op {}", ACTIVITY_LIMIT + 4));
+        Ok(())
+    }
+
+    #[test]
+    fn note_cap_returns_a_clear_error() -> Result<()> {
+        let dir = tempdir()?;
+        let mut db = Store::open(&dir.path().join("gateway.db"), dir.path())?;
+        {
+            let tx = db.0.transaction()?;
+            for id in 1..=NOTE_LIMIT {
+                tx.execute(
+                    "INSERT INTO memory(rowid,body,kind,author,created) VALUES (?,'note','note','test',1)",
+                    [id],
+                )?;
+            }
+            tx.commit()?;
+        }
+        let error = db
+            .memory("Owner", "memory_save", &json!({"body":"one more"}))
+            .unwrap_err();
+        assert!(error.to_string().contains("Shared memory is full"));
+        let count: i64 =
+            db.0.query_row("SELECT count(*) FROM memory", [], |row| row.get(0))?;
+        assert_eq!(count, NOTE_LIMIT);
         Ok(())
     }
 

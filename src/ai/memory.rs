@@ -55,7 +55,10 @@ pub(super) async fn index(app: &App, model: &Model, rebuild: bool) -> Result<()>
         )?;
         (rows, if rebuild { 0 } else { dims })
     };
-    ensure!(rows.len() <= 10000, "Too many notes for one rebuild");
+    ensure!(
+        rows.len() as i64 <= crate::store::NOTE_LIMIT,
+        "Too many notes for one rebuild"
+    );
     ensure!(
         rebuild || rows.len() <= 32,
         "Rebuild the index in Models before searching"

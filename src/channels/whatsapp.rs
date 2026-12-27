@@ -169,10 +169,16 @@ async fn challenge(
     Query(query): Query<HashMap<String, String>>,
 ) -> Result<String, StatusCode> {
     let wa = app.channels.whatsapp.as_ref().unwrap();
-    let token = query.get("hub.verify_token").ok_or(StatusCode::FORBIDDEN)?;
-    if query.get("hub.mode").map(String::as_str) != Some("subscribe")
-        || !bool::from(wa.verify.as_bytes().ct_eq(token.as_bytes()))
-    {
+    let valid = query.get("hub.verify_token").is_some_and(|token| {
+        query.get("hub.mode").map(String::as_str) == Some("subscribe")
+            && bool::from(wa.verify.as_bytes().ct_eq(token.as_bytes()))
+    });
+    if !valid {
+        let _ = app
+            .db
+            .lock()
+            .await
+            .audit("whatsapp", "webhook verify", "forbidden");
         return Err(StatusCode::FORBIDDEN);
     }
     query
@@ -185,6 +191,11 @@ async fn challenge(
 async fn receive(State(app): State<App>, headers: HeaderMap, body: Bytes) -> StatusCode {
     let wa = app.channels.whatsapp.as_ref().unwrap();
     if !wa.verified(&headers, &body) {
+        let _ = app
+            .db
+            .lock()
+            .await
+            .audit("whatsapp", "webhook", "bad_signature");
         return StatusCode::FORBIDDEN;
     }
     let Ok(data) = serde_json::from_slice::<Value>(&body) else {

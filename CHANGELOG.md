@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Failed authentication, forbidden hosts, rate-limit refusals and rejected
+  webhook signatures now appear in the activity log. Activity keeps the latest
+  1000 events and shared memory stops at 10000 notes instead of growing without
+  bound.
 - Schema upgrades now use ordered migrations tracked by `PRAGMA
   user_version`, and the gateway waits up to 5 seconds when another process
   holds the database. Databases from newer builds are refused instead of being

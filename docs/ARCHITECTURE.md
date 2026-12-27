@@ -49,8 +49,10 @@ embeddings, scopes, checkpoints, runs, workflows, connectors (sealed
 credentials), channels/deliveries/received_commands
 (`src/channels/schema.sql`). Crash recovery on open expires pending/approved
 requests and marks interrupted runs/workflows. Retention: runs ~500,
-checkpoints 20, deliveries deleted by trigger, chat commands 600 s; `activity`
-and note count are currently unbounded (see `docs/AUDIT.md`).
+checkpoints 20, deliveries deleted by trigger, chat commands 600 s, `activity`
+keeps a 1000-event ring and shared memory is capped at 10000 notes. Failed
+auth, forbidden hosts, rate-limit refusals and bad webhook signatures are
+written to `activity`.
 
 ## AI and memory
 

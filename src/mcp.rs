@@ -205,7 +205,9 @@ async fn dispatch(app: &App, token: &str, name: &str, args: Value) -> Result<Val
     validate(app, name, &args)?;
     let (actor, tool, params, run, _permit) = {
         let db = app.db.lock().await;
-        let agent = db.authenticate(token)?;
+        let agent = db.authenticate(token).inspect_err(|_| {
+            let _ = db.audit("Unknown", name, "unauthorized");
+        })?;
         let actor = format!("{} #{}", agent.name, agent.id);
         let mut permit = app.sessions.reserve(&db, agent.id).inspect_err(|_| {
             let _ = db.audit(&actor, name, "busy");

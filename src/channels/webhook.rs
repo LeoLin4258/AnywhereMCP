@@ -72,6 +72,11 @@ async fn receive(State(app): State<App>, headers: HeaderMap, body: Bytes) -> Sta
         .and_then(|v| hex::decode(v).ok())
         .unwrap_or_default();
     if hmac::verify(&hook.key, &[b"decide.", body.as_ref()].concat(), &sig).is_err() {
+        let _ = app
+            .db
+            .lock()
+            .await
+            .audit("webhook", "decision", "bad_signature");
         return StatusCode::FORBIDDEN;
     }
     let Ok(v) = serde_json::from_slice::<Value>(&body) else {

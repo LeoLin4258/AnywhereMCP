@@ -197,6 +197,32 @@ class Gateway(unittest.TestCase):
             self.client.get(self.endpoint.replace("/mcp", "/")).status_code, 404
         )
         self.assertEqual(self.client.post(self.base + "/mcp", json={}).status_code, 404)
+        events = self.owner()["events"]
+        self.assertTrue(
+            any(
+                e["actor"] == "Unknown"
+                and e["operation"] == "mcp/auth"
+                and e["outcome"] == "unauthorized"
+                for e in events
+            )
+        )
+        self.assertTrue(
+            any(
+                e["actor"] == "Unknown"
+                and e["operation"] == "admin/state"
+                and e["outcome"] == "unauthorized"
+                for e in events
+            )
+        )
+        self.assertEqual(
+            sum(
+                e["actor"] == "Unknown"
+                and e["operation"] == "mcp/request"
+                and e["outcome"] == "forbidden"
+                for e in events
+            ),
+            2,
+        )
         self.assertNotIn(token, json.dumps(self.owner()))
         self.assertTrue(self.call(token, "memory_save", body="no")["isError"])
         self.assertTrue(self.call(token, "list_files", path="../")["isError"])
@@ -252,6 +278,23 @@ class Gateway(unittest.TestCase):
                 + "/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=33"
             ).status_code,
             403,
+        )
+        events = self.owner()["events"]
+        self.assertTrue(
+            any(
+                e["actor"] == "whatsapp"
+                and e["operation"] == "webhook"
+                and e["outcome"] == "bad_signature"
+                for e in events
+            )
+        )
+        self.assertTrue(
+            any(
+                e["actor"] == "whatsapp"
+                and e["operation"] == "webhook verify"
+                and e["outcome"] == "forbidden"
+                for e in events
+            )
         )
         self.assertTrue(
             json.loads(self.cli("channels", "whatsapp", "on"))["whatsapp"]["enabled"]

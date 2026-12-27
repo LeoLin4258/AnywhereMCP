@@ -14,7 +14,9 @@
   survives restart and unlock leaves access paused (`src/emergency.rs`).
 - **Caps hold under pressure**: 32 global / 8 per-agent approvals, 256 KiB
   bodies (413), in-flight semaphore 8 (429), listing 500 entries, job timeouts
-  1–120 s with Unix process-group kill.
+  1–120 s with Unix process-group kill, `activity` capped at 1000 events and
+  shared memory capped at 10000 notes with a clear save error. Failed auth,
+  forbidden hosts, rate-limit refusals and bad signatures are audited.
 - Existing coverage: `tests/emergency.py`, `tests/workflows.py`
   (`test_crash_never_replays_active_steps`), `tests/upgrade.py`,
   `tests/limits.py`, `tests/load.py`.

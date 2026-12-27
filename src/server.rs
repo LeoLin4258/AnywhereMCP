@@ -70,9 +70,19 @@ async fn endpoint(
                 .is_none_or(|o| o == format!("https://{h}").as_str())
     });
     if !tunnel && !local(&headers, app.config.mcp_port) {
+        let _ = app
+            .db
+            .lock()
+            .await
+            .audit("Unknown", "mcp/request", "forbidden");
         return StatusCode::FORBIDDEN.into_response();
     }
     let Ok(_slot) = app.slots.try_acquire() else {
+        let _ = app
+            .db
+            .lock()
+            .await
+            .audit("Unknown", "mcp/request", "rate_limited");
         return StatusCode::TOO_MANY_REQUESTS.into_response();
     };
     let oauth = app
@@ -84,6 +94,11 @@ async fn endpoint(
         token = resource.authenticate(token).await.unwrap_or_default();
     }
     if app.db.lock().await.authenticate(token).is_err() {
+        let _ = app
+            .db
+            .lock()
+            .await
+            .audit("Unknown", "mcp/auth", "unauthorized");
         let challenge = oauth
             .map(|r| r.challenge())
             .unwrap_or_else(|| "Bearer".into());
@@ -106,9 +121,19 @@ async fn admin(
     Json(args): Json<Value>,
 ) -> Response {
     if !local(&h, app.config.admin_port) {
+        let _ = app
+            .db
+            .lock()
+            .await
+            .audit("Unknown", &format!("admin/{op}"), "forbidden");
         return StatusCode::FORBIDDEN.into_response();
     }
     if !bool::from(app.admin.as_bytes().ct_eq(bearer(&h).as_bytes())) {
+        let _ = app
+            .db
+            .lock()
+            .await
+            .audit("Unknown", &format!("admin/{op}"), "unauthorized");
         return StatusCode::UNAUTHORIZED.into_response();
     }
     let mut stop = app.stop.subscribe();

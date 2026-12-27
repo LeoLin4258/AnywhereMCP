@@ -86,6 +86,14 @@ class Webhook(unittest.TestCase):
             self.assertEqual(respond(tag), 409)
             if expected == 409:
                 h.owner("reject", id=rid)
+        self.assertTrue(
+            any(
+                e["actor"] == "webhook"
+                and e["operation"] == "decision"
+                and e["outcome"] == "bad_signature"
+                for e in h.owner()["events"]
+            )
+        )
         self.assertNotIn(key, json.dumps(h.owner()))
 
 
