@@ -117,7 +117,10 @@ jobs:
         run: |
           python -m http.server 8123 --directory release-dir > server.log 2>&1 &
           echo $! > server.pid
-          sleep 1
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8123/ >/dev/null 2>&1 && break
+            sleep 0.5
+          done
       - name: One-line install
         shell: bash
         run: |
@@ -186,7 +189,10 @@ jobs:
         run: |
           python -m http.server 8123 --directory release-dir > server.log 2>&1 &
           echo $! > server.pid
-          sleep 1
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8123/ >/dev/null 2>&1 && break
+            sleep 0.5
+          done
       - name: npm global install from wrapper
         shell: bash
         run: |
