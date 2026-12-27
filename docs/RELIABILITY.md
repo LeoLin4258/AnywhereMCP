@@ -18,9 +18,10 @@
   `activity` capped at 1000 events and shared memory capped at 10000 notes
   with a clear save error. Failed auth, forbidden hosts, rate-limit refusals
   and bad signatures are audited.
-- **Windows process trees**: job runs attach the child to a Job Object and
-  terminate it on timeout or emergency stop, so grandchildren do not survive
-  (`tests/emergency.py`).
+- **Windows process trees**: job runs spawn the child suspended, attach it to
+  a Job Object, then resume it, and terminate the job on timeout or emergency
+  stop so grandchildren do not survive (`tests/emergency.py`). A process that
+  deliberately detaches into another job can still escape.
 - Existing coverage: `tests/emergency.py`, `tests/workflows.py`
   (`test_crash_never_replays_active_steps`), `tests/upgrade.py`,
   `tests/limits.py`, `tests/load.py`.

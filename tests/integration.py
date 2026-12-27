@@ -359,6 +359,42 @@ class Gateway(unittest.TestCase):
         with self.assertRaises(httpx.HTTPStatusError):
             self.call(timed["token"], "list_files")
 
+    def test_rate_limited_request_is_audited(self):
+        h = self
+        h.stop()
+        job = f'[slow]\nprogram={json.dumps(sys.executable)}\nargs={json.dumps(["-I", "-c", "import time; time.sleep(1.5)"])}\ntool="run_task"\nseconds=8\n'
+        (h.home / "jobs.toml").write_text(job)
+        h.start()
+        p = h.owner()["policy"]
+        p["rules"]["run_task"] = "allow"
+        h.owner("policy", **p)
+        token = h.issue("--write")["token"]
+        payload = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": "run_task", "arguments": {"name": "slow"}},
+        }
+
+        def call(_):
+            return h.client.post(
+                h.endpoint,
+                json=payload,
+                headers={"Authorization": "Bearer " + token},
+            ).status_code
+
+        with concurrent.futures.ThreadPoolExecutor(9) as pool:
+            statuses = list(pool.map(call, range(9)))
+        self.assertIn(429, statuses)
+        self.assertTrue(
+            any(
+                e["actor"] == "Unknown"
+                and e["operation"] == "mcp/request"
+                and e["outcome"] == "rate_limited"
+                for e in h.owner()["events"]
+            )
+        )
+
     def test_one_shot(self):
         token = self.issue("--write", "--no-lease")["token"]
         args = {"path": "result.md", "expected_sha256": "new", "content": "approved"}

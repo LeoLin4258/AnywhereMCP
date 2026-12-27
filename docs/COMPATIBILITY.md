@@ -33,7 +33,9 @@ from `docs/EVALUATION.md` once evaluations exist. Historical reference: run
   (`src/container.rs`); Windows named pipes are not supported yet. Container
   isolation is therefore a Linux/macOS-with-Docker feature today.
 - **Process-tree termination**: Unix kills the job's process group; Windows
-  currently terminates only the direct child (roadmap P0).
+  spawns suspended, assigns the child to a Job Object, then resumes it, so
+  timeout and emergency stop terminate the tree. A process that deliberately
+  detaches into another group or job can still survive.
 - **Virtual desktop / tray**: Linux + Xvfb / a desktop with a supported tray.
 - **State directory permissions**: 0700/0600 applied on Unix; on Windows the
   operator must protect `%USERPROFILE%\.anywheremcp` with NTFS ACLs.

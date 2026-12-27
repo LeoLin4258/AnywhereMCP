@@ -43,9 +43,6 @@ impl Store {
     pub fn open(path: &Path, workspace: &Path) -> Result<Self> {
         let db = Connection::open(path)?;
         db.busy_timeout(Duration::from_millis(5000))?;
-        db.execute_batch(
-            "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;",
-        )?;
         migrate(&db)?;
         let root = workspace.canonicalize()?.to_string_lossy().into_owned();
         db.execute(
@@ -460,6 +457,11 @@ fn migrate(db: &Connection) -> Result<()> {
              ({latest}). Downgrade is not supported; use a binary that supports schema {version}."
         );
     }
+    // Persistent PRAGMAs run only after the version check so opening a newer
+    // database cannot change its journal mode before refusing the downgrade.
+    db.execute_batch(
+        "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;",
+    )?;
     for (target, step) in MIGRATIONS {
         if version >= *target {
             continue;
@@ -630,19 +632,69 @@ mod tests {
     }
 
     #[test]
+    fn failed_migration_rolls_back_and_keeps_version_zero() -> Result<()> {
+        let dir = tempdir()?;
+        let path = dir.path().join("gateway.db");
+        {
+            let db = Connection::open(&path)?;
+            db.execute_batch(include_str!("schema.sql"))?;
+            db.execute_batch(
+                "CREATE TABLE channels (name TEXT PRIMARY KEY, binding TEXT NOT NULL);
+                CREATE TABLE deliveries (
+                    request TEXT NOT NULL REFERENCES approvals(id),
+                    channel TEXT NOT NULL REFERENCES channels(name) ON DELETE CASCADE,
+                    nonce TEXT NOT NULL UNIQUE,
+                    message TEXT,
+                    state TEXT NOT NULL CHECK(state IN ('queued','sent','failed')),
+                    PRIMARY KEY(request,channel)
+                );
+                CREATE TRIGGER close_deliveries
+                AFTER UPDATE OF state ON approvals WHEN NEW.state != 'pending'
+                BEGIN
+                    DELETE FROM deliveries WHERE request=NEW.id;
+                END;
+                CREATE TABLE received_commands (
+                    fingerprint TEXT PRIMARY KEY,
+                    received INTEGER NOT NULL
+                );
+                INSERT INTO channels VALUES('telegram','test'),('invalid','x');",
+            )?;
+        }
+        assert!(Store::open(&path, dir.path()).is_err());
+        let db = Connection::open(&path)?;
+        let version: i64 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        let schema: String = db.query_row(
+            "SELECT sql FROM sqlite_schema WHERE name='channels'",
+            [],
+            |row| row.get(0),
+        )?;
+        let rows: i64 = db.query_row("SELECT count(*) FROM channels", [], |row| row.get(0))?;
+        assert_eq!(version, 0);
+        assert!(!schema.contains("'webhook'"));
+        assert_eq!(rows, 2);
+        Ok(())
+    }
+
+    #[test]
     fn rejects_newer_schema_without_touching_it() -> Result<()> {
         let dir = tempdir()?;
         let path = dir.path().join("gateway.db");
         let future = MIGRATIONS.last().unwrap().0 + 1;
-        {
+        let before_mode: String = {
             let db = Connection::open(&path)?;
             db.pragma_update(None, "user_version", future)?;
-        }
+            db.query_row("PRAGMA journal_mode", [], |row| row.get(0))?
+        };
         let error = Store::open(&path, dir.path()).err().expect("must reject");
         assert!(error.to_string().contains("Downgrade is not supported"));
         let db = Connection::open(&path)?;
         let version: i64 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        let after_mode: String = db.query_row("PRAGMA journal_mode", [], |row| row.get(0))?;
+        let objects: i64 =
+            db.query_row("SELECT count(*) FROM sqlite_schema", [], |row| row.get(0))?;
         assert_eq!(version, future);
+        assert_eq!(after_mode, before_mode);
+        assert_eq!(objects, 0);
         Ok(())
     }
 }

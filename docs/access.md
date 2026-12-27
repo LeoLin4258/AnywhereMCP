@@ -155,9 +155,10 @@ and managed workflows and closes the virtual desktop. The owner key still
 works locally. An ordinary restart does not remove the lock.
 
 On Unix, cancellation targets the launched job's process group. On Windows
-it targets the direct child. Docker cleanup is best effort. A process that
-detached, a write already in progress, a provider request already sent or an
-external deployment can still complete. Verify those systems directly.
+it targets the Job Object holding the launched job and its descendants. Docker
+cleanup is best effort. A process that deliberately detached into another
+group or job, a write already in progress, a provider request already sent or
+an external deployment can still complete. Verify those systems directly.
 
 1. Check **Activity**, inspect the host and stop the external tunnel as needed.
    Rotate any compromised provider secrets. If the owner key was exposed,

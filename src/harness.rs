@@ -163,6 +163,8 @@ pub(super) async fn run_process(
         .env("GIT_TERMINAL_PROMPT", "0");
     #[cfg(unix)]
     command.process_group(0);
+    #[cfg(windows)]
+    command.creation_flags(win_job::CREATE_SUSPENDED);
     let mut child = command.spawn()?;
     #[cfg(unix)]
     let mut group = ProcessGroup(
@@ -175,7 +177,12 @@ pub(super) async fn run_process(
         let raw = child
             .raw_handle()
             .ok_or_else(|| anyhow::anyhow!("Process handle unavailable"))?;
-        win_job::Job::attach(raw)?
+        let pid = child
+            .id()
+            .ok_or_else(|| anyhow::anyhow!("Process id unavailable"))?;
+        let job = win_job::Job::attach(raw)?;
+        win_job::resume(pid)?;
+        job
     };
     let mut pipe = child.stdout.take().unwrap().take(96 * 1024 + 1);
     let mut bytes = Vec::new();
@@ -220,9 +227,26 @@ impl Drop for ProcessGroup {
 // emergency stop. Successful runs close the handle without terminating.
 #[cfg(windows)]
 mod win_job {
-    use std::{ffi::c_void, io, ptr};
+    use std::{ffi::c_void, io, mem::size_of, ptr};
 
     type Handle = *mut c_void;
+
+    pub(super) const CREATE_SUSPENDED: u32 = 0x0000_0004;
+    const TH32CS_SNAPTHREAD: u32 = 0x0000_0004;
+    const THREAD_SUSPEND_RESUME: u32 = 0x0002;
+    const SNAPSHOT_ERROR: isize = -1;
+
+    #[repr(C)]
+    #[allow(dead_code)]
+    struct ThreadEntry32 {
+        size: u32,
+        usage: u32,
+        thread_id: u32,
+        owner_pid: u32,
+        base_pri: i32,
+        delta_pri: i32,
+        flags: u32,
+    }
 
     #[link(name = "kernel32")]
     #[allow(non_snake_case)]
@@ -231,6 +255,11 @@ mod win_job {
         fn AssignProcessToJobObject(job: Handle, process: Handle) -> i32;
         fn TerminateJobObject(job: Handle, exit_code: u32) -> i32;
         fn CloseHandle(object: Handle) -> i32;
+        fn CreateToolhelp32Snapshot(flags: u32, process_id: u32) -> Handle;
+        fn Thread32First(snapshot: Handle, entry: *mut ThreadEntry32) -> i32;
+        fn Thread32Next(snapshot: Handle, entry: *mut ThreadEntry32) -> i32;
+        fn OpenThread(access: u32, inherit: i32, thread_id: u32) -> Handle;
+        fn ResumeThread(thread: Handle) -> u32;
     }
 
     pub(super) struct Job(Option<isize>);
@@ -271,5 +300,63 @@ mod win_job {
                 }
             }
         }
+    }
+
+    // Spawned with CREATE_SUSPENDED so no user code can create descendants
+    // before assignment to the job object. Resume the (single) initial thread
+    // once the job owns the process.
+    pub(super) fn resume(pid: u32) -> io::Result<()> {
+        // SAFETY: snapshot handle is checked and closed below.
+        let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
+        if snapshot as isize == SNAPSHOT_ERROR {
+            return Err(io::Error::last_os_error());
+        }
+        let result = resume_threads(snapshot, pid);
+        // SAFETY: snapshot came from CreateToolhelp32Snapshot and is closed once.
+        unsafe { CloseHandle(snapshot) };
+        result
+    }
+
+    fn resume_threads(snapshot: Handle, pid: u32) -> io::Result<()> {
+        let mut entry = ThreadEntry32 {
+            size: size_of::<ThreadEntry32>() as u32,
+            usage: 0,
+            thread_id: 0,
+            owner_pid: 0,
+            base_pri: 0,
+            delta_pri: 0,
+            flags: 0,
+        };
+        let mut resumed = 0usize;
+        // SAFETY: entry is valid and sized as required by Thread32First.
+        let mut more = unsafe { Thread32First(snapshot, &mut entry) } != 0;
+        while more {
+            if entry.owner_pid == pid {
+                // SAFETY: thread id came from the snapshot; handle is closed below.
+                let thread = unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, entry.thread_id) };
+                if thread.is_null() {
+                    return Err(io::Error::last_os_error());
+                }
+                // SAFETY: thread is a valid thread handle opened above.
+                let previous = unsafe { ResumeThread(thread) };
+                let error = if previous == u32::MAX {
+                    Some(io::Error::last_os_error())
+                } else {
+                    None
+                };
+                // SAFETY: thread handle was opened above and is closed once.
+                unsafe { CloseHandle(thread) };
+                if let Some(error) = error {
+                    return Err(error);
+                }
+                resumed += 1;
+            }
+            // SAFETY: entry is valid and reused as required by Thread32Next.
+            more = unsafe { Thread32Next(snapshot, &mut entry) } != 0;
+        }
+        if resumed == 0 {
+            return Err(io::Error::other("No thread found to resume"));
+        }
+        Ok(())
     }
 }
