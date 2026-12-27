@@ -1,0 +1,20 @@
+concurrency,count,failed,max_ms,min_ms,note,ok,p50_ms,p95_ms,p99_ms,rejected,requests_per_second,scenario
+,1,,22.177,22.177,,,22.177,22.177,22.177,,,gateway_startup_ms
+,30,,1.019,0.671,,,0.709,0.94,1.118,,,mcp_initialize
+,30,,0.983,0.739,,,0.779,0.953,1.02,,,mcp_tools_list
+,20,,4.39,2.098,within 128 KiB cap,,2.347,4.331,5.319,0,,read_file_1kb
+,20,,4.341,3.236,within 128 KiB cap,,3.365,4.317,4.723,0,,read_file_100kb
+,20,,3.478,1.998,"rejected by the 128 KiB text cap by design; latency is the enforcement round-trip, not a transfer",,2.149,3.425,4.307,20,,read_file_1mb_over_cap
+,20,,2.67,1.982,"rejected by the 128 KiB text cap by design; latency is the enforcement round-trip, not a transfer",,2.143,2.668,2.705,20,,read_file_10mb_over_cap
+,20,,2.912,2.418,,,2.525,2.911,2.932,,,write_file_1kb
+,20,,5.048,3.113,,,3.218,4.987,6.013,,,write_file_100kb
+,10,,10.189,5.208,,,5.335,12.281,14.327,,,approval_round_trip
+,200,,3.299,1.503,,,1.667,2.734,3.17,,,memory_save
+,30,,2.168,1.599,,,1.897,2.153,2.187,,,memory_search_keyword
+1,200,0,3.969,1.41,,200,1.628,2.058,3.504,0,577.2,list_files_concurrency_1
+2,200,0,5.409,1.695,,200,2.167,3.528,4.673,0,825.0,list_files_concurrency_2
+4,200,0,9.561,2.929,,200,3.926,6.532,8.247,0,934.0,list_files_concurrency_4
+8,200,0,16.687,4.798,,200,8.202,11.639,14.343,0,916.8,list_files_concurrency_8
+16,200,0,54.929,3.395,,192,16.168,27.753,49.093,8,881.0,list_files_concurrency_16
+32,200,0,87.218,9.887,,194,29.702,61.255,84.786,6,846.6,list_files_concurrency_32
+64,200,0,184.297,14.267,,194,55.691,132.189,151.917,6,806.8,list_files_concurrency_64

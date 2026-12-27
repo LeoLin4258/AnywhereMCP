@@ -10,6 +10,7 @@ runner specs are recorded for every run.
 import json
 import os
 import platform
+import re
 import statistics
 import subprocess
 import time
@@ -91,12 +92,12 @@ def container_rss_kib(name):
     if stats.returncode != 0:
         return None
     value = stats.stdout.split("/")[0].strip()
-    try:
-        number, unit = value.split()
-        factor = {"KiB": 1, "MiB": 1024, "GiB": 1024 * 1024, "kB": 1, "MB": 1024, "GB": 1024 * 1024}
-        return round(float(number) * factor.get(unit, 1))
-    except ValueError:
+    match = re.match(r"([\d.]+)\s*([A-Za-z]+)", value)
+    if not match:
         return None
+    number, unit = match.groups()
+    factor = {"KiB": 1, "MiB": 1024, "GiB": 1024 * 1024, "kB": 1, "MB": 1024, "GB": 1024 * 1024, "B": 1 / 1024}
+    return round(float(number) * factor.get(unit, 1))
 
 
 def start_docker_gateway():
@@ -206,7 +207,10 @@ def parse_reply(reply):
 
 
 def echo_tool_name(client, base):
-    reply = client.post(base, json={"jsonrpc": "2.0", "id": 4, "method": "tools/list"})
+    try:
+        reply = client.post(base, json={"jsonrpc": "2.0", "id": 4, "method": "tools/list"})
+    except httpx.HTTPError as exc:
+        raise Blocked(f"tools/list failed: {exc!r}") from exc
     body = parse_reply(reply)
     if "result" not in body:
         raise Blocked(f"tools/list rejected: {reply.text[:200]}")
@@ -228,7 +232,10 @@ def measure(base, headers):
         "clientInfo": {"name": "evaluation", "version": "1"},
     }}
     began = perf_counter()
-    reply = client.post(base, json=payload)
+    try:
+        reply = client.post(base, json=payload)
+    except httpx.HTTPError as exc:
+        raise Blocked(f"initialize failed: {exc!r}") from exc
     init_ms = 1000 * (perf_counter() - began)
     if "result" not in parse_reply(reply):
         raise Blocked(f"initialize rejected: {reply.text[:200]}")
@@ -239,16 +246,22 @@ def measure(base, headers):
     lat = []
     for _ in range(30):
         began = perf_counter()
-        call = client.post(base, json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                                       "params": {"name": tool, "arguments": {"text": "ping"}}})
+        try:
+            call = client.post(base, json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                                           "params": {"name": tool, "arguments": {"text": "ping"}}})
+        except httpx.HTTPError as exc:
+            raise Blocked(f"tools/call failed: {exc!r}") from exc
         lat.append(1000 * (perf_counter() - began))
         if "result" not in parse_reply(call):
             raise Blocked(f"tools/call rejected: {call.text[:200]}")
     with ThreadPoolExecutor(8) as pool:
         began = perf_counter()
-        codes = list(pool.map(lambda _: client.post(base, json={
-            "jsonrpc": "2.0", "id": 3, "method": "tools/list",
-        }).status_code, range(200)))
+        try:
+            codes = list(pool.map(lambda _: client.post(base, json={
+                "jsonrpc": "2.0", "id": 3, "method": "tools/list",
+            }).status_code, range(200)))
+        except httpx.HTTPError as exc:
+            raise Blocked(f"concurrent tools/list failed: {exc!r}") from exc
         elapsed = perf_counter() - began
     client.close()
     return {
