@@ -115,7 +115,7 @@ jobs:
       - name: Serve release layout
         shell: bash
         run: |
-          python -m http.server 8123 --directory release-dir &
+          python -m http.server 8123 --directory release-dir > server.log 2>&1 &
           echo $! > server.pid
           sleep 1
       - name: One-line install
@@ -184,7 +184,7 @@ jobs:
       - name: Serve release layout
         shell: bash
         run: |
-          python -m http.server 8123 --directory release-dir &
+          python -m http.server 8123 --directory release-dir > server.log 2>&1 &
           echo $! > server.pid
           sleep 1
       - name: npm global install from wrapper
