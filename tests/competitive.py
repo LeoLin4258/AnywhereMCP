@@ -205,6 +205,20 @@ def parse_reply(reply):
     return reply.json()
 
 
+def echo_tool_name(client, base):
+    reply = client.post(base, json={"jsonrpc": "2.0", "id": 4, "method": "tools/list"})
+    body = parse_reply(reply)
+    if "result" not in body:
+        raise Blocked(f"tools/list rejected: {reply.text[:200]}")
+    names = [tool.get("name", "") for tool in body["result"].get("tools", [])]
+    if not names:
+        raise Blocked("gateway listed no tools from the upstream server")
+    for name in names:
+        if name == "echo" or name.endswith("-echo") or name.endswith("_echo"):
+            return name
+    raise Blocked(f"no echo tool in tools/list: {names[:10]}")
+
+
 def measure(base, headers):
     client = httpx.Client(trust_env=False, timeout=30, headers={
         **headers, "Accept": "application/json, text/event-stream",
@@ -221,11 +235,12 @@ def measure(base, headers):
     session = reply.headers.get("mcp-session-id")
     if session:
         client.headers["mcp-session-id"] = session
+    tool = echo_tool_name(client, base)
     lat = []
     for _ in range(30):
         began = perf_counter()
         call = client.post(base, json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                                       "params": {"name": "echo", "arguments": {"text": "ping"}}})
+                                       "params": {"name": tool, "arguments": {"text": "ping"}}})
         lat.append(1000 * (perf_counter() - began))
         if "result" not in parse_reply(call):
             raise Blocked(f"tools/call rejected: {call.text[:200]}")
@@ -294,7 +309,7 @@ class Competitive(unittest.TestCase):
             "upstream": "tests/echo_server.py in the eval-upstream container (identical Streamable HTTP upstream for every product)",
             "transport": "Streamable HTTP",
             "trials": TRIALS,
-            "fairness": "Competitors proxy the identical upstream. AnywhereMCP's own overhead is measured separately in evaluation.py with native workspace tools; cross-product figures are indicative until an adapter exposes the same upstream through AnywhereMCP.",
+            "fairness": "Competitors proxy the identical upstream; the echo tool is resolved from each gateway's tools/list because Bifrost prefixes client names (eval-echo). AnywhereMCP's own overhead is measured separately in evaluation.py with native workspace tools; cross-product figures are indicative until an adapter exposes the same upstream through AnywhereMCP.",
             "products": results,
         }
         (out / "competitive.json").write_text(json.dumps(report, indent=2) + "\n")

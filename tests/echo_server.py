@@ -9,8 +9,15 @@ import sys
 from datetime import datetime, timezone
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
-mcp = FastMCP("eval-upstream")
+# FastMCP enables localhost DNS-rebinding checks at construction because the
+# default host is 127.0.0.1. The container listens on 0.0.0.0 behind a Docker
+# network name, so those checks would reject every gateway with HTTP 421.
+mcp = FastMCP(
+    "eval-upstream",
+    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+)
 
 
 @mcp.tool()
