@@ -114,15 +114,20 @@ def start_docker_gateway():
     docker("rm", "-f", name)
     started = docker(
         "run", "-d", "--name", name, "--network", NETWORK, "-p", "8811:8811",
-        "-v", f"{catalog}:/mcp/catalog.yaml:ro",
+        "-v", f"{catalog}:/root/.docker/mcp/catalogs/eval.yaml:ro",
+        "-v", "/var/run/docker.sock:/var/run/docker.sock",
         "-e", f"MCP_GATEWAY_AUTH_TOKEN={TOKEN}",
+        "-e", "DOCKER_MCP_ALLOW_INSECURE_REMOTE_URLS=true",
         image,
-        "--catalog=/mcp/catalog.yaml", "--servers=eval",
-        "--transport=streaming", "--port=8811",
+        "--catalog=/root/.docker/mcp/catalogs/eval.yaml", "--servers=eval",
+        "--transport=streaming", "--port=8811", "--verbose",
     )
     if started.returncode != 0:
         raise Blocked(f"docker gateway start failed: {started.stderr.strip()[:200]}")
-    wait_http("http://127.0.0.1:8811/health")
+    try:
+        wait_http("http://127.0.0.1:8811/health")
+    except Blocked as exc:
+        raise Blocked(f"{exc}; logs: {logs_tail(name)}") from exc
     return name, "http://127.0.0.1:8811/mcp", {"Authorization": f"Bearer {TOKEN}"}, reference
 
 
@@ -146,12 +151,15 @@ def start_bifrost():
     docker("rm", "-f", name)
     started = docker(
         "run", "-d", "--name", name, "--network", NETWORK, "-p", "8080:8080",
-        "-v", f"{config}:/app/config.json:ro",
+        "-v", f"{config}:/app/data/config.json:ro",
         image,
     )
     if started.returncode != 0:
         raise Blocked(f"bifrost start failed: {started.stderr.strip()[:200]}")
-    wait_http("http://127.0.0.1:8080/health")
+    try:
+        wait_http("http://127.0.0.1:8080/health")
+    except Blocked as exc:
+        raise Blocked(f"{exc}; logs: {logs_tail(name)}") from exc
     return name, "http://127.0.0.1:8080/mcp", {"x-bf-vk": vk}, reference
 
 
