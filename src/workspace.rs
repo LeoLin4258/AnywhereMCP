@@ -86,6 +86,23 @@ fn read(file: File) -> Result<String> {
     Ok(text)
 }
 
+fn verify_revision(parent: &Dir, name: &Path, expected: &str) -> Result<()> {
+    ensure!(
+        digest(read(parent.open(name)?)?) == expected,
+        "File changed. Read the latest revision first"
+    );
+    Ok(())
+}
+
+// Re-check the revision from a fresh handle immediately before replacing the
+// target. A writer outside the gateway can still race between this check and
+// rename; OS-level workspace locking remains a separate backlog item.
+fn replace_if_unchanged(parent: &Dir, tmp: &str, name: &Path, expected: &str) -> Result<()> {
+    verify_revision(parent, name, expected)?;
+    parent.rename(tmp, parent, name)?;
+    Ok(())
+}
+
 pub fn remove_created(root: &Dir, path: &str, hash: &str) -> Result<()> {
     let target = checked(root, path, false)?;
     ensure!(
@@ -159,14 +176,12 @@ pub fn run(root: &Dir, tool: &str, args: &Value) -> Result<Value> {
             parent.hard_link(&tmp, &parent, name)?;
             parent.remove_file(&tmp)?;
         } else {
+            let target = Path::new(name);
             let original = parent.open(name)?;
             let permissions = original.metadata()?.permissions();
-            ensure!(
-                digest(read(original)?) == expected,
-                "File changed. Read the latest revision first"
-            );
+            verify_revision(&parent, target, &expected)?;
             parent.set_permissions(&tmp, permissions)?;
-            parent.rename(&tmp, &parent, name)?;
+            replace_if_unchanged(&parent, &tmp, target, &expected)?;
         }
         Ok(())
     })();
@@ -214,6 +229,24 @@ mod tests {
         assert_eq!(run(&root, "read_file", &args)?["content"], "two");
         Ok(())
     }
+    #[test]
+    fn external_write_between_revision_checks_is_rejected() -> Result<()> {
+        let d = tempfile::tempdir()?;
+        let root = Dir::open_ambient_dir(d.path(), cap_std::ambient_authority())?;
+        root.write("app.rs", "one")?;
+        root.write(".amcp-test", "two")?;
+        let expected = digest("one");
+        verify_revision(&root, Path::new("app.rs"), &expected)?;
+        // An editor outside the gateway replaces the target after the first check.
+        root.write("app.rs", "external")?;
+        assert!(replace_if_unchanged(&root, ".amcp-test", Path::new("app.rs"), &expected).is_err());
+        assert_eq!(
+            run(&root, "read_file", &json!({"path":"app.rs"}))?["content"],
+            "external"
+        );
+        Ok(())
+    }
+
     #[cfg(unix)]
     #[test]
     fn reject_links() -> Result<()> {

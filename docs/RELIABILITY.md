@@ -50,6 +50,9 @@ result states its duration, host and commit.
 
 - Windows terminates only the direct child of a job today (roadmap P0.1);
   Unix kills the process group.
+- `write_file` re-checks the expected revision immediately before rename, but
+  an external writer that bypasses the gateway can still race that final check.
+  OS-level workspace locking is a separate backlog item.
 - Docker jobs require a unix socket; Windows named pipes are unsupported.
 - A stale approval card can be delivered after its decision; buttons fail
   closed (cosmetic, not a bypass).

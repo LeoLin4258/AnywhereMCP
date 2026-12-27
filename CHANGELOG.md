@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `write_file` re-checks the expected revision from a fresh handle immediately
+  before rename. Concurrent writers outside the gateway remain a documented
+  race until OS-level workspace locking lands.
 - Failed authentication, forbidden hosts, rate-limit refusals and rejected
   webhook signatures now appear in the activity log. Activity keeps the latest
   1000 events and shared memory stops at 10000 notes instead of growing without
