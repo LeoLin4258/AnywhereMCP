@@ -74,9 +74,11 @@ A Tauri build job on windows, macos and ubuntu with signed artifact upload. Inst
 
 Threat model and checklist in `SECURITY.md`: loopback binding, webview CSP and navigation, key storage and permissions, tray IPC, gateway spawn, and an updater if one is added. Must be signed off before v2.0.0-beta.1.
 
+A draft checklist was added to `SECURITY.md` on 2026-12-28. It is explicitly not a sign-off; each item needs tests and a review after the desktop app exists.
+
 ### D11: Competitive evaluation, issue #11 (done in `6030d1c`)
 
-The competitive job runs Docker MCP Gateway, Bifrost and Obot against one HTTP upstream container. Bifrost finished three trials and is measured (echo p50 about 8.7 ms, tools/list about 900 requests/s). Docker MCP Gateway connects and answers tool calls but the concurrent tools/list step times out, and Obot needs IdP setup plus vMCP and server registration. `docs/EVALUATION.md` lists the numbers, the blocked reasons and the procedures, and the raw JSON sits in `docs/evaluation/`.
+The competitive job runs Docker MCP Gateway, Bifrost and Obot against one HTTP upstream container. Bifrost finished three trials and is measured (latest run: echo p50 5.25 to 5.62 ms, tools/list 1,530 to 1,586 requests/s). Docker MCP Gateway connects and answers tool calls but the concurrent tools/list step times out, and Obot needs IdP setup plus vMCP and server registration. `docs/EVALUATION.md` lists the numbers, the blocked reasons and the procedures, and the raw JSON sits in `docs/evaluation/`.
 
 ### D12: Evaluation terminology and methodology, issue #12 (done in `0928b9c`)
 

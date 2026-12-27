@@ -6,7 +6,7 @@ Raw output from the runs below lives in `docs/evaluation/` and as workflow artif
 
 ## Latest results
 
-Run [52151803630](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52151803630), commit `6030d1c`, generated 2026-12-27T18:24:12Z. Raw files: [`evaluation.json`](evaluation/2026-12-27-6030d1c/evaluation.json), [`evaluation.csv`](evaluation/2026-12-27-6030d1c/evaluation.csv), [`competitive.json`](evaluation/2026-12-27-6030d1c/competitive.json).
+Run [52163507518](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52163507518), commit `b56a73c`, generated 2026-12-27T20:01:09Z. Raw files: [`evaluation.json`](evaluation/2026-12-27-b56a73c/evaluation.json), [`evaluation.csv`](evaluation/2026-12-27-b56a73c/evaluation.csv), [`competitive.json`](evaluation/2026-12-27-b56a73c/competitive.json).
 
 ### Gateway latency
 
@@ -15,35 +15,35 @@ AnywhereMCP uses native workspace tools here; these numbers measure its own over
 | Scenario | Samples | p50 ms | p95 ms | p99 ms | Notes |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Gateway startup | 1 | 21.8 | 21.8 | 21.8 | process launch until HTTP ready |
-| MCP initialize | 30 | 0.60 | 0.82 | 0.86 | |
-| MCP tools/list | 30 | 0.66 | 0.90 | 0.92 | |
-| read_file, 1 KB | 20 | 2.56 | 4.19 | 5.16 | |
-| read_file, 100 KB | 20 | 3.51 | 5.88 | 7.58 | within 128 KiB text cap |
-| read_file, 1 MB (over cap) | 20 | 2.63 | 2.87 | 2.90 | 20/20 rejected by the 128 KiB cap; latency is the refusal |
-| read_file, 10 MB (over cap) | 20 | 2.46 | 5.55 | 7.52 | 20/20 rejected by the 128 KiB cap; latency is the refusal |
-| write_file, 1 KB | 20 | 2.74 | 3.44 | 3.68 | |
-| write_file, 100 KB | 20 | 3.60 | 5.71 | 7.21 | |
-| Approval round trip | 10 | 5.70 | 22.99 | 25.41 | request queued until resume |
-| memory_save | 200 | 1.95 | 20.58 | 139.02 | p99 includes a runner pause; p50 stays under 2 ms |
-| memory_search, keyword | 30 | 2.00 | 2.25 | 2.25 | |
+| MCP initialize | 30 | 0.63 | 0.86 | 0.94 | |
+| MCP tools/list | 30 | 0.69 | 0.86 | 0.90 | |
+| read_file, 1 KB | 20 | 2.35 | 6.22 | 9.30 | |
+| read_file, 100 KB | 20 | 3.51 | 4.15 | 4.25 | within 128 KiB text cap |
+| read_file, 1 MB (over cap) | 20 | 2.48 | 11.04 | 17.64 | 20/20 rejected by the 128 KiB cap; latency is the refusal |
+| read_file, 10 MB (over cap) | 20 | 2.80 | 3.96 | 3.99 | 20/20 rejected by the 128 KiB cap; latency is the refusal |
+| write_file, 1 KB | 20 | 2.95 | 5.14 | 5.92 | |
+| write_file, 100 KB | 20 | 3.89 | 4.19 | 4.20 | |
+| Approval round trip | 10 | 5.97 | 6.28 | 6.34 | request queued until resume |
+| memory_save | 200 | 1.74 | 2.97 | 4.39 | |
+| memory_search, keyword | 30 | 1.96 | 3.06 | 5.65 | |
 
-Resource use during the run: peak RSS 13,068 KiB (about 13 MB), CPU time 1.01 s.
+Resource use during the run: peak RSS 12,944 KiB (about 12.6 MiB), CPU time 1.13 s.
 
 ### Concurrency ladder
 
-Each rung sends 200 `files` tool requests. Configured caps for the run are 8 agents, 8 calls and 8 in-flight, recorded in the JSON report.
+Each rung sends 200 `list_files` tool requests. Configured caps for the run are 8 agents, 8 calls and 8 in-flight, recorded in the JSON report.
 
 | Concurrent workers | Requests/s | ok | rejected | failed | p50 ms | p95 ms | p99 ms |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 545.3 | 200 | 0 | 0 | 1.68 | 2.14 | 8.16 |
-| 2 | 625.3 | 200 | 0 | 0 | 2.99 | 4.47 | 9.98 |
-| 4 | 895.6 | 200 | 0 | 0 | 4.05 | 7.11 | 7.91 |
-| 8 | 881.0 | 200 | 0 | 0 | 8.63 | 12.65 | 16.23 |
-| 16 | 896.9 | 172 | 28 | 0 | 16.20 | 27.91 | 40.45 |
-| 32 | 861.4 | 192 | 8 | 0 | 27.65 | 62.41 | 76.61 |
-| 64 | 825.1 | 183 | 17 | 0 | 56.81 | 129.86 | 170.01 |
+| 1 | 500.5 | 200 | 0 | 0 | 1.89 | 2.52 | 4.65 |
+| 2 | 571.5 | 200 | 0 | 0 | 3.38 | 5.05 | 7.70 |
+| 4 | 725.0 | 200 | 0 | 0 | 5.21 | 7.47 | 8.87 |
+| 8 | 696.3 | 200 | 0 | 0 | 11.05 | 13.99 | 15.14 |
+| 16 | 946.3 | 122 | 78 | 0 | 16.77 | 25.14 | 28.55 |
+| 32 | 880.1 | 119 | 81 | 0 | 31.28 | 53.50 | 63.85 |
+| 64 | 831.5 | 128 | 72 | 0 | 59.42 | 115.45 | 140.40 |
 
-Throughput stays near 545 to 897 requests/s across the ladder. From 16 workers up the cap rejects excess work and nothing fails.
+Throughput runs from 500 to 946 requests/s across the ladder. From 16 workers up the cap rejects excess work and nothing fails. Rejection counts vary between runs with worker scheduling; the raw counts are recorded here and in the JSON.
 
 ### Competitive evaluation
 
@@ -51,13 +51,13 @@ The `competitive-evaluation` job runs Docker MCP Gateway, Bifrost and Obot on th
 
 | Product | Status | Initialize ms (3 trials) | echo p50 / p95 ms | tools/list req/s | Non-200 | Idle RSS |
 | --- | --- | --- | --- | --- | --- | ---: |
-| Bifrost (`maximhq/bifrost@sha256:1d0a243b...`) | measured | 1.90 / 1.81 / 1.85 | 8.69 / 9.17, 8.68 / 9.08, 8.73 / 9.50 | 908.6 / 891.1 / 911.6 | 0 / 0 / 0 | 217,907 KiB |
-| Docker MCP Gateway (`docker/mcp-gateway@sha256:bae58d80...`) | blocked | | | | | 9,752 KiB |
+| Bifrost (`maximhq/bifrost@sha256:1d0a243b...`) | measured | 1.81 / 1.61 / 1.65 | 5.25 / 5.66, 5.62 / 6.31, 5.60 / 6.22 | 1,530.0 / 1,586.1 / 1,584.1 | 0 / 0 / 0 | 204,083 KiB |
+| Docker MCP Gateway (`docker/mcp-gateway@sha256:bae58d80...`) | blocked | | | | | 9,812 KiB |
 | Obot (`ghcr.io/obot-platform/obot:v0.30.0`) | blocked | | | | | |
 
-Bifrost peak RSS per trial was 218,010, 193,741 and 194,048 KiB (about 190 to 213 MiB).
+Docker `MemUsage` immediately after each Bifrost trial was 180,019 KiB for all three trials in this run, below the idle sample of 204,083 KiB. The harness records the post-trial Docker reading as `peak_rss_kib`; raw values are kept as recorded.
 
-Docker MCP Gateway started, resolved the `echo` tool through the upstream and answered tool calls in 2.56 and 3.39 ms according to its container log. It is marked blocked because the concurrent `tools/list` step failed with a client `ReadTimeout`; no three-trial latency set exists for it yet. Reproduce with `python tests/competitive.py -v`.
+Docker MCP Gateway started, resolved the `echo` tool through the upstream and answered tool calls in 1.34 and 1.31 ms according to its container log. It is marked blocked because the concurrent `tools/list` step failed with a client `ReadTimeout`; no three-trial latency set exists for it yet. Reproduce with `python tests/competitive.py -v`.
 
 Obot is blocked by setup, not by performance: it needs an IdP or local provider, then vMCP and server registration through its API before an MCP endpoint exists. Automated configuration is not implemented. Procedure: follow `docs.obot.ai/v0.30.0` installation and `mcp-gateway connect-clients`, then point the same client at `/mcp-connect/{id}`.
 
@@ -65,6 +65,8 @@ Fairness: rivals proxy the identical HTTP upstream, and the echo tool name is re
 
 ### Earlier dispatches
 
+- Run [52161842541](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52161842541), commit `ba3b854`, generated 2026-12-27T19:46:48Z. Raw files: [`evaluation.json`](evaluation/2026-12-27-ba3b854/evaluation.json), [`evaluation.csv`](evaluation/2026-12-27-ba3b854/evaluation.csv), [`competitive.json`](evaluation/2026-12-27-ba3b854/competitive.json). Runner pauses inflated tails on read, write and memory_save (p95 up to 304 ms while p50 stayed 1.7 to 2.9 ms); the next dispatch returned to normal ranges. Bifrost was also measured faster here than in the prior run (echo p50 5.16 to 5.70 ms, tools/list 1,509 to 1,736 req/s). Kept as evidence and not used for headline numbers.
+- Run [52151803630](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52151803630), commit `6030d1c`, generated 2026-12-27T18:24:12Z. Raw files: [`evaluation.json`](evaluation/2026-12-27-6030d1c/evaluation.json), [`evaluation.csv`](evaluation/2026-12-27-6030d1c/evaluation.csv), [`competitive.json`](evaluation/2026-12-27-6030d1c/competitive.json). Peak RSS 13,068 KiB, CPU 1.01 s; startup 21.8 ms, initialize p50 0.60 ms, tools/list p50 0.66 ms, read 1 KB p50 2.56 ms, write 1 KB p50 2.74 ms, approval round trip p50 5.70 ms, 8 workers at 881.0 requests/s with 200/200 ok. Bifrost measured across three trials (echo p50 about 8.7 ms, tools/list about 900 req/s, idle RSS about 213 MiB).
 - Run [52151082555](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52151082555), commit `2a786d6`, generated 2026-12-27T18:18:17Z. Raw files: [`evaluation.json`](evaluation/2026-12-27-2a786d6/evaluation.json), [`evaluation.csv`](evaluation/2026-12-27-2a786d6/evaluation.csv). Peak RSS 12,764 KiB, CPU 1.04 s; startup 22.2 ms, initialize p50 0.71 ms, tools/list p50 0.78 ms, read 1 KB p50 2.35 ms, write 1 KB p50 2.53 ms, approval round trip p50 5.34 ms, concurrency 8 at 916.8 requests/s with 200/200 ok.
 - Run [52151383624](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52151383624), commit `6073353`, generated 2026-12-27T18:20:42Z. Raw files: [`evaluation.json`](evaluation/2026-12-27-6073353/evaluation.json), [`evaluation.csv`](evaluation/2026-12-27-6073353/evaluation.csv), [`competitive.json`](evaluation/2026-12-27-6073353/competitive.json). Bifrost measured for the first time (echo p50 8.32 to 8.53 ms, tools/list 930 to 962 requests/s); Docker MCP Gateway blocked on a client timeout (phase not yet labelled); peak RSS for Bifrost not yet parsed.
 
@@ -93,7 +95,7 @@ Soak testing is separate: dispatch the **Soak** workflow for the 6 hour CI run, 
 
 ## Status (2026-12-28)
 
-- Evaluation job: green on run `52151803630`; numbers above.
+- Evaluation job: green on run `52163507518`; numbers above.
 - Competitive job: green, with Bifrost measured and Docker MCP Gateway and Obot blocked for the reasons above.
 - Soak: not run yet. The 6 hour CI soak and 24 hour procedure are scheduled for v2.1.0.
 

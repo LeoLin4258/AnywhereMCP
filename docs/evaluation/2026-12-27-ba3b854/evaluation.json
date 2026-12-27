@@ -1,0 +1,232 @@
+{
+  "generated_at": "2026-12-27T19:46:48Z",
+  "commit": "ba3b854",
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "machine": "x86_64",
+  "cpu_count": 4,
+  "python": "3.12.16",
+  "configured_caps": {
+    "agents": 8,
+    "calls": 8,
+    "http_inflight": 8
+  },
+  "text_tool_cap_bytes": 131072,
+  "peak_rss_kib": 13828,
+  "cpu_seconds_delta": 0.8,
+  "scenarios": {
+    "gateway_startup_ms": {
+      "scenario": "gateway_startup_ms",
+      "count": 1,
+      "min_ms": 21.614,
+      "p50_ms": 21.614,
+      "p95_ms": 21.614,
+      "p99_ms": 21.614,
+      "max_ms": 21.614
+    },
+    "mcp_initialize": {
+      "scenario": "mcp_initialize",
+      "count": 30,
+      "min_ms": 0.401,
+      "p50_ms": 0.432,
+      "p95_ms": 0.683,
+      "p99_ms": 0.816,
+      "max_ms": 0.742
+    },
+    "mcp_tools_list": {
+      "scenario": "mcp_tools_list",
+      "count": 30,
+      "min_ms": 0.446,
+      "p50_ms": 0.478,
+      "p95_ms": 0.626,
+      "p99_ms": 0.649,
+      "max_ms": 0.636
+    },
+    "read_file_1kb": {
+      "scenario": "read_file_1kb",
+      "count": 20,
+      "min_ms": 1.754,
+      "p50_ms": 1.858,
+      "p95_ms": 153.494,
+      "p99_ms": 287.352,
+      "max_ms": 161.462,
+      "rejected": 0,
+      "note": "within 128 KiB cap"
+    },
+    "read_file_100kb": {
+      "scenario": "read_file_100kb",
+      "count": 20,
+      "min_ms": 2.623,
+      "p50_ms": 2.858,
+      "p95_ms": 214.425,
+      "p99_ms": 304.247,
+      "max_ms": 219.772,
+      "rejected": 0,
+      "note": "within 128 KiB cap"
+    },
+    "read_file_1mb_over_cap": {
+      "scenario": "read_file_1mb_over_cap",
+      "count": 20,
+      "min_ms": 1.661,
+      "p50_ms": 1.752,
+      "p95_ms": 19.867,
+      "p99_ms": 35.572,
+      "max_ms": 20.802,
+      "rejected": 20,
+      "note": "rejected by the 128 KiB text cap by design; latency is the enforcement round-trip, not a transfer"
+    },
+    "read_file_10mb_over_cap": {
+      "scenario": "read_file_10mb_over_cap",
+      "count": 20,
+      "min_ms": 1.648,
+      "p50_ms": 1.723,
+      "p95_ms": 7.178,
+      "p99_ms": 11.452,
+      "max_ms": 7.433,
+      "rejected": 20,
+      "note": "rejected by the 128 KiB text cap by design; latency is the enforcement round-trip, not a transfer"
+    },
+    "write_file_1kb": {
+      "scenario": "write_file_1kb",
+      "count": 20,
+      "min_ms": 1.93,
+      "p50_ms": 2.226,
+      "p95_ms": 142.146,
+      "p99_ms": 255.183,
+      "max_ms": 148.875
+    },
+    "write_file_100kb": {
+      "scenario": "write_file_100kb",
+      "count": 20,
+      "min_ms": 2.495,
+      "p50_ms": 2.712,
+      "p95_ms": 130.206,
+      "p99_ms": 242.604,
+      "max_ms": 136.896
+    },
+    "approval_round_trip": {
+      "scenario": "approval_round_trip",
+      "count": 10,
+      "min_ms": 3.87,
+      "p50_ms": 4.243,
+      "p95_ms": 6.059,
+      "p99_ms": 6.581,
+      "max_ms": 5.524
+    },
+    "memory_save": {
+      "scenario": "memory_save",
+      "count": 200,
+      "min_ms": 1.208,
+      "p50_ms": 2.207,
+      "p95_ms": 112.317,
+      "p99_ms": 588.177,
+      "max_ms": 606.9
+    },
+    "memory_search_keyword": {
+      "scenario": "memory_search_keyword",
+      "count": 30,
+      "min_ms": 1.284,
+      "p50_ms": 1.489,
+      "p95_ms": 10.246,
+      "p99_ms": 32.778,
+      "max_ms": 20.24
+    },
+    "list_files_concurrency_1": {
+      "scenario": "list_files_concurrency_1",
+      "count": 200,
+      "min_ms": 1.18,
+      "p50_ms": 1.57,
+      "p95_ms": 3.201,
+      "p99_ms": 53.664,
+      "max_ms": 92.144,
+      "concurrency": 1,
+      "requests_per_second": 364.3,
+      "ok": 200,
+      "rejected": 0,
+      "failed": 0
+    },
+    "list_files_concurrency_2": {
+      "scenario": "list_files_concurrency_2",
+      "count": 200,
+      "min_ms": 1.508,
+      "p50_ms": 2.764,
+      "p95_ms": 4.806,
+      "p99_ms": 21.14,
+      "max_ms": 22.891,
+      "concurrency": 2,
+      "requests_per_second": 628.1,
+      "ok": 200,
+      "rejected": 0,
+      "failed": 0
+    },
+    "list_files_concurrency_4": {
+      "scenario": "list_files_concurrency_4",
+      "count": 200,
+      "min_ms": 2.353,
+      "p50_ms": 4.607,
+      "p95_ms": 15.189,
+      "p99_ms": 22.818,
+      "max_ms": 23.325,
+      "concurrency": 4,
+      "requests_per_second": 699.4,
+      "ok": 200,
+      "rejected": 0,
+      "failed": 0
+    },
+    "list_files_concurrency_8": {
+      "scenario": "list_files_concurrency_8",
+      "count": 200,
+      "min_ms": 5.376,
+      "p50_ms": 9.224,
+      "p95_ms": 17.853,
+      "p99_ms": 78.017,
+      "max_ms": 79.307,
+      "concurrency": 8,
+      "requests_per_second": 632.0,
+      "ok": 200,
+      "rejected": 0,
+      "failed": 0
+    },
+    "list_files_concurrency_16": {
+      "scenario": "list_files_concurrency_16",
+      "count": 200,
+      "min_ms": 4.874,
+      "p50_ms": 12.168,
+      "p95_ms": 34.854,
+      "p99_ms": 38.535,
+      "max_ms": 38.7,
+      "concurrency": 16,
+      "requests_per_second": 1123.0,
+      "ok": 102,
+      "rejected": 98,
+      "failed": 0
+    },
+    "list_files_concurrency_32": {
+      "scenario": "list_files_concurrency_32",
+      "count": 200,
+      "min_ms": 8.906,
+      "p50_ms": 24.723,
+      "p95_ms": 49.675,
+      "p99_ms": 58.929,
+      "max_ms": 80.268,
+      "concurrency": 32,
+      "requests_per_second": 1099.5,
+      "ok": 86,
+      "rejected": 114,
+      "failed": 0
+    },
+    "list_files_concurrency_64": {
+      "scenario": "list_files_concurrency_64",
+      "count": 200,
+      "min_ms": 8.625,
+      "p50_ms": 45.139,
+      "p95_ms": 102.038,
+      "p99_ms": 147.892,
+      "max_ms": 156.118,
+      "concurrency": 64,
+      "requests_per_second": 1059.4,
+      "ok": 88,
+      "rejected": 112,
+      "failed": 0
+    }
+  }
+}
