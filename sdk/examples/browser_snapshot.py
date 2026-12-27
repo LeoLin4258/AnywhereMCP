@@ -58,7 +58,7 @@ def snapshot(url, executable, width, recipe=None, headed=False, artifacts=None):
         )
         context.route_web_socket("**/*", lambda socket: socket.close())
         page = context.new_page()
-        page.set_default_timeout(2500)
+        page.set_default_timeout(8000)
         response = page.goto(url, wait_until="load", timeout=10000)
         if recipe:
             interact(page, recipe)
