@@ -42,7 +42,7 @@ class Soak(unittest.TestCase):
         for tool in ("list_files", "read_file", "write_file", "memory_save"):
             policy["rules"][tool] = "allow"
         h.owner("policy", **policy)
-        samples, cycles, restarts, crashes = [], 0, 0, 0
+        samples, cycles, restarts, crashes, notes = [], 0, 0, 0, []
         rng = random.Random(1234)
 
         def call(tool, **args):
@@ -57,9 +57,13 @@ class Soak(unittest.TestCase):
                     "write_file", path=f"soak-{cycles}-{i}.txt", content="z" * 2048,
                     expected_sha256="new",
                 )["isError"])
-                self.assertFalse(call(
-                    "memory_save", body=f"soak cycle {cycles} note {i}",
-                )["isError"])
+                saved = call("memory_save", body=f"soak cycle {cycles} note {i}")
+                self.assertFalse(saved["isError"])
+                notes.append(saved["structuredContent"]["saved"])
+            if len(notes) >= 500:
+                for note_id in notes[:100]:
+                    h.owner("forget", id=note_id)
+                notes = notes[100:]
             policy["rules"]["list_files"] = "ask"
             h.owner("policy", **policy)
             pending = call("list_files")
