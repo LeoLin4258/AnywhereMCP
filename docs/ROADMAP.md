@@ -4,7 +4,7 @@ AnywhereMCP ships v2.0.0 as a desktop-first release, followed by v2.1.0 with a b
 
 The plan comes from `docs/AUDIT.md` and `docs/COMPETITOR-ANALYSIS.md`. A feature is not added just because a competitor has it. Each item has to fit a single-owner gateway that binds to loopback first and keeps a human in control of risky actions.
 
-Status on 2026-12-28: D7 and D12 are done. D3, D4 and D5 are implemented and going through CI. D11 is in progress. Everything else in v2.0.0 is open.
+Status on 2026-12-28: D3, D4, D5, D7, D11 and D12 are done. D1, D2, D6, D8, D9 and D10 remain open.
 
 ## v2.0.0: Desktop-first
 
@@ -72,11 +72,9 @@ A Tauri build job on windows, macos and ubuntu with signed artifact upload. Inst
 
 Threat model and checklist in `SECURITY.md`: loopback binding, webview CSP and navigation, key storage and permissions, tray IPC, gateway spawn, and an updater if one is added. Must be signed off before v2.0.0-beta.1.
 
-### D11: Competitive evaluation, issue #11
+### D11: Competitive evaluation, issue #11 (done in `6030d1c`)
 
-Status: in progress. The competitive job measures Docker MCP Gateway and Bifrost against an identical HTTP upstream container. Both now start and connect; the remaining work is a clean run and publishing numbers. Obot is blocked because it needs IdP setup plus vMCP and server registration; that reason and a procedure go in `docs/EVALUATION.md`.
-
-Done when every claim has data or a stated constraint plus a procedure, raw JSON is attached to a run, and the CI job result matches what `docs/EVALUATION.md` says.
+The competitive job runs Docker MCP Gateway, Bifrost and Obot against one HTTP upstream container. Bifrost finished three trials and is measured (echo p50 about 8.7 ms, tools/list about 900 requests/s). Docker MCP Gateway connects and answers tool calls but the concurrent tools/list step times out, and Obot needs IdP setup plus vMCP and server registration. `docs/EVALUATION.md` lists the numbers, the blocked reasons and the procedures, and the raw JSON sits in `docs/evaluation/`.
 
 ### D12: Evaluation terminology and methodology, issue #12 (done in `0928b9c`)
 
