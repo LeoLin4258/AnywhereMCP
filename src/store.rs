@@ -504,13 +504,11 @@ mod tests {
     fn fresh_store_records_schema_version_and_busy_timeout() -> Result<()> {
         let dir = tempdir()?;
         let db = Store::open(&dir.path().join("gateway.db"), dir.path())?;
-        let version: i64 = db
-            .0
-            .query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        let version: i64 =
+            db.0.query_row("PRAGMA user_version", [], |row| row.get(0))?;
         assert_eq!(version, MIGRATIONS.last().unwrap().0);
-        let timeout: i64 = db
-            .0
-            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))?;
+        let timeout: i64 =
+            db.0.query_row("PRAGMA busy_timeout", [], |row| row.get(0))?;
         assert_eq!(timeout, 5000);
         Ok(())
     }
@@ -548,9 +546,8 @@ mod tests {
             )?;
         }
         let db = Store::open(&path, dir.path())?;
-        let version: i64 = db
-            .0
-            .query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        let version: i64 =
+            db.0.query_row("PRAGMA user_version", [], |row| row.get(0))?;
         assert_eq!(version, MIGRATIONS.last().unwrap().0);
         let schema: String = db.0.query_row(
             "SELECT sql FROM sqlite_schema WHERE name='channels'",
@@ -558,10 +555,11 @@ mod tests {
             |row| row.get(0),
         )?;
         assert!(schema.contains("'webhook'"));
-        let binding: String =
-            db.0.query_row("SELECT binding FROM channels WHERE name='telegram'", [], |row| {
-                row.get(0)
-            })?;
+        let binding: String = db.0.query_row(
+            "SELECT binding FROM channels WHERE name='telegram'",
+            [],
+            |row| row.get(0),
+        )?;
         assert_eq!(binding, "test");
         drop(db);
         let reopened = Store::open(&path, dir.path())?;
