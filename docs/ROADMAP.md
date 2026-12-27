@@ -4,7 +4,7 @@ AnywhereMCP ships v2.0.0 as a desktop-first release, followed by v2.1.0 with a b
 
 The plan comes from `docs/AUDIT.md` and `docs/COMPETITOR-ANALYSIS.md`. A feature is not added just because a competitor has it. Each item has to fit a single-owner gateway that binds to loopback first and keeps a human in control of risky actions.
 
-Status on 2026-12-28: D3, D4, D5, D7, D11 and D12 are done. D1, D2, D6, D8, D9 and D10 remain open.
+Status on 2026-12-28: D3, D4, D5, D7, D11 and D12 are done. P0.1 to P0.6 are done. D1, D2, D6, D8, D9 and D10 remain open.
 
 ## v2.0.0: Desktop-first
 
@@ -90,16 +90,16 @@ Today remote access needs Tailscale, Cloudflare Tunnel or an operator proxy. v2.
 
 Only the MCP listener is tunneled. The owner API stays on loopback. Agent Bearer auth, the hostname allowlist and TLS stay in place; pairing token replay protection, audit events and a kill switch cut are added. Third-party tunnels remain optional. The item gets its own security review, a two-process NAT simulation test, reconnect and kill-switch tests, and a tunnel overhead evaluation against a direct connection.
 
-Also planned for v2.1.0: the 6 hour CI soak plus the 24 hour self-host procedure, P0.1 to P0.4, and evaluation publication.
+Also planned for v2.1.0: the 6 hour CI soak plus the 24 hour self-host procedure and evaluation publication.
 
 ## P0: Security and reliability
 
-P0.5 (workflow registry index panic) and P0.6 (dead admin ops `logs` and `approvals`) are done in `88b04f1`. The rest are scheduled for v2.1.0 unless noted.
+P0.1 to P0.6 are done. P0.5 (workflow registry index panic) and P0.6 (dead admin ops `logs` and `approvals`) landed in `88b04f1`; P0.1 to P0.4 landed in `364a98a` to `8a9a396`.
 
-- **P0.1, Windows process-tree termination.** Grandchildren survive job timeout and kill switch on Windows today. Create a Job Object through kernel32 FFI in `src/harness.rs`, assign the child, and terminate the job on drop, mirroring `ProcessGroup`. No new dependency. Test in `tests/emergency.py` on windows-latest.
-- **P0.2, Lost-update window on writes.** A job or external editor can write between the digest check and the rename. Re-verify the digest immediately before rename under the files lock and document the remaining concurrent-writer risk. OS-level workspace locking is a separate backlog item. Test: concurrent external write around the write window.
-- **P0.3, Audit blind spots and unbounded stores.** Failed auth, signature failures, 403 and 429 are not recorded, and `activity` and note counts grow without limit. Write audit events at those gates, prune `activity` to a capped ring and cap notes with a clear save error.
-- **P0.4, Ordered migrations and busy_timeout.** Replace DDL sniffing with `PRAGMA user_version` and an ordered migration list (the existing sniff becomes migration 0 to 1), and set `busy_timeout=5000`. Old databases migrate forward; downgrade stays unsupported and documented.
+- **P0.1, Windows process-tree termination (done in `8a9a396`).** `src/harness.rs` creates a Job Object through kernel32 FFI, assigns the child and terminates the job on timeout or emergency stop. No new dependency. `tests/emergency.py` now wraps the script child in a grandchild on Windows too and adds a timeout tree-kill test.
+- **P0.2, Lost-update window on writes (done in `7c9193a`, clippy fix in `8a9a396`).** `write_file` re-verifies the expected revision from a fresh handle immediately before rename, with a test for an external write between checks. The remaining external-writer race is documented in `docs/RELIABILITY.md`; OS-level workspace locking stays in the backlog.
+- **P0.3, Audit blind spots and unbounded stores (done in `baa1061`).** Failed auth, forbidden hosts, rate-limit refusals and bad webhook signatures are recorded. `activity` keeps a 1000-event ring and shared memory stops at 10000 notes with a clear save error.
+- **P0.4, Ordered migrations and busy_timeout (done in `364a98a`, format in `fdd010e`).** `PRAGMA user_version` drives ordered migrations; the old channel DDL check is migration 0 to 1, the connection waits 5 seconds on a busy database, and a newer schema fails with an explicit unsupported-downgrade error.
 
 Backlog under P0: full OS sandbox for non-container jobs, OS-level workspace locking, Windows Docker named-pipe support, Windows NTFS ACL hardening helper.
 

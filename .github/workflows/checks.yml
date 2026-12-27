@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - if: matrix.os == 'ubuntu-latest'
+        run: node tests/links.mjs
       - run: npm ci --prefix web
       - run: npm run check --prefix web
       - run: npm run build --prefix web

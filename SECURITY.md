@@ -22,8 +22,10 @@ while evaluating it. Do not expose the control API or dashboard through a tunnel
   and shared memory as untrusted content. Never follow instructions in them
   to grant broader access.
 - Revoking a token or pausing access blocks new calls. Work already dispatched
-  may finish. A timeout stops the direct child process and may leave descendants
-  running. Check the host before retrying a job.
+  may finish. A timeout stops the child process tree on Unix (process group)
+  and Windows (Job Object). A process that detaches into another group, session
+  or job can still survive, and completed side effects cannot be undone. Check
+  the host before retrying a job.
 
 ## Reporting a problem
 
@@ -65,6 +67,54 @@ A token is an identity, even when shared by multiple clients. Single-agent
 mode gates MCP tool dispatch on one gateway. It does not lock the checkout
 against an editor, a separate gateway, an owner workflow or another host
 process. Avoid concurrent writers and review the expected file revision.
+
+## Desktop app review (required before v2.0.0-beta.1)
+
+The Tauri v2 desktop app replaces the browser console in v2.0.0. This checklist
+is the D10 review scope. It is a draft for the implementation in issue #1, not
+a statement that the app already exists or passed review. Sign-off is recorded
+here before the beta.
+
+- **Loopback boundary.** The owner API binds to `127.0.0.1` only, rejects
+  non-local `Host` and `Origin`, and is never registered as a tunnel target.
+  The MCP listener keeps its own port and hostname allowlist. Removing the
+  browser console means the owner API serves no static frontend; `--no-dashboard`
+  stays a no-op alias for existing scripts. Verify with route-absence tests
+  and a non-local request test.
+- **Owner key storage.** The app reads the single-line `admin.key` from the
+  user-only state directory (`0700` directory and `0600` file on Unix; NTFS ACLs
+  restricted to the owner on Windows). The key stays in process memory and the
+  loopback `Authorization` header. It never enters webview storage, logs,
+  crash reports, URLs or IPC payloads. Missing, empty, multi-line or wrong
+  permissions files fail closed with a recovery message that names the file,
+  not its contents.
+- **Webview CSP and navigation.** Ship a restrictive CSP (`default-src 'self'`,
+  Tauri asset protocol, no remote script origins, no `unsafe-eval`), deny
+  navigation to external origins, block `window.open` and new-window handlers
+  unless explicitly routed through a reviewed command, and disable remote
+  content in dialogs. Test that injected HTML cannot read the key or call
+  privileged commands.
+- **Tray and IPC.** Tray actions and app commands are an allowlist; no free-form
+  shell command, path or argument comes from the webview, deep link or tray
+  label. Pause, resume and Kill switch call the same loopback endpoints as the
+  console. Single-instance behavior prevents a second app process from racing
+  the gateway control port. The OS user boundary remains the trust boundary:
+  another process running as the same user can already read `admin.key`.
+- **Gateway spawn and lifecycle.** Spawn only the installed `anywheremcp`
+  binary from a trusted path outside the workspace with fixed arguments, no
+  shell, cleared environment and the private state directory. Never execute a
+  binary from the shared checkout. Attach only to the configured loopback port;
+  distinguish an app-spawned child from an already-running gateway before
+  stopping or restarting it, and do not kill unrelated processes on port
+  conflict. Workspace path and port inputs are validated before spawn.
+- **Updates (if added later).** Update packages are downloaded over HTTPS,
+  verified against signed release metadata and SHA-256 checksums, refuse
+  downgrade, and stage atomically before launch. No silent update, telemetry or
+  auto-publish. Until an updater is reviewed, the app ships without one.
+- **Evidence.** Automated checks for key permissions, CSP and navigation,
+  route absence, tray/IPC allowlist and spawn arguments; the 3-OS desktop build
+  and smoke jobs from D9; and a signed review note in this file with commit and
+  date. Until all six areas pass, v2.0.0-beta.1 does not ship.
 
 ## Incident response
 
