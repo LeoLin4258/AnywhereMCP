@@ -487,15 +487,15 @@ class Gateway(unittest.TestCase):
 
 
     def test_admin_logs_and_approvals_ops(self):
-        self.assertIsInstance(self.h.owner("logs"), list)
-        self.assertIsInstance(self.h.owner("approvals"), list)
+        self.assertIsInstance(self.owner("logs"), list)
+        self.assertIsInstance(self.owner("approvals"), list)
         try:
-            self.h.owner("workflow_save", name="broken", steps=["missing-job"], minutes=0)
+            self.owner("workflow_save", name="broken", steps=["missing-job"], minutes=0)
         except httpx.HTTPStatusError:
             return  # rejecting an unknown job at save time is also graceful
-        wid = next(w["id"] for w in self.h.owner()["workflows"] if w["name"] == "broken")
+        wid = next(w["id"] for w in self.owner()["workflows"] if w["name"] == "broken")
         with self.assertRaises(httpx.HTTPStatusError):
-            self.h.owner("workflow_run", id=wid)
+            self.owner("workflow_run", id=wid)
 
 
 class FirstRun(unittest.TestCase):
