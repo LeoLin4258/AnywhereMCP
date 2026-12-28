@@ -78,7 +78,7 @@ A Tauri build job on windows, macos and ubuntu with signed artifact upload. Inst
 
 Threat model and checklist in `SECURITY.md`: loopback binding, webview CSP and navigation, key storage and permissions, tray IPC, gateway spawn, and an updater if one is added. Must be signed off before v2.0.0-beta.1.
 
-A draft checklist was added to `SECURITY.md` on 2026-12-28. It is explicitly not a sign-off; each item needs tests and a review after the desktop app exists.
+A draft checklist was added to `SECURITY.md` on 2026-12-28. It is explicitly not a sign-off; each item needs tests and a review after the desktop app exists. Gateway-side checks landed ahead of the app: on Unix the state directory is 0700 and `config.toml`, `admin.key` and `service.env` are 0600 at init and on startup (`5a331a8`), malformed or missing owner keys fail closed, the owner API rejects non-local Host and Origin with a forbidden audit event, and responses carry CSP, nosniff and no-store headers. Desktop-only items (webview navigation, tray IPC, spawn and attach, updater) wait for D1.
 
 ### D11: Competitive evaluation, issue #11 (done in `6030d1c`)
 

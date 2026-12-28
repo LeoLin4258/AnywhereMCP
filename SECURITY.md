@@ -118,7 +118,12 @@ here before the beta.
 - **Evidence.** Automated checks for key permissions, CSP and navigation,
   route absence, tray/IPC allowlist and spawn arguments; the 3-OS desktop build
   and smoke jobs from D9; and a signed review note in this file with commit and
-  date. Until all six areas pass, v2.0.0-beta.1 does not ship.
+  date. Until all six areas pass, v2.0.0-beta.1 does not ship. Gateway-side
+  parts already tested: state directory and file modes in `src/config.rs` unit
+  tests, owner key rejection in `tests/integration.py`, and owner API Host and
+  Origin rejection plus CSP, nosniff and no-store headers in
+  `tests/integration.py::test_boundary`. Webview, tray and spawn checks remain
+  open until the desktop app exists.
 
 ## Incident response
 

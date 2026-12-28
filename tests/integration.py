@@ -205,6 +205,12 @@ class Gateway(unittest.TestCase):
             self.client.get(self.endpoint.replace("/mcp", "/")).status_code, 404
         )
         self.assertEqual(self.client.post(self.base + "/mcp", json={}).status_code, 404)
+        page = self.client.get(self.base + "/")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("default-src 'self'", page.headers["content-security-policy"])
+        self.assertIn("frame-ancestors 'none'", page.headers["content-security-policy"])
+        self.assertEqual(page.headers["x-content-type-options"], "nosniff")
+        self.assertEqual(page.headers["cache-control"], "no-store")
         events = self.owner()["events"]
         self.assertTrue(
             any(
@@ -244,6 +250,18 @@ class Gateway(unittest.TestCase):
         self.assertTrue(self.call(token, "memory_save", body="no")["isError"])
         self.assertTrue(self.call(token, "list_files", path="../")["isError"])
         self.assertTrue(self.call(token, "list_files", fake="ignored?")["isError"])
+
+    def test_invalid_owner_key_fails_closed(self):
+        key = self.home / "admin.key"
+        original = key.read_text()
+        self.addCleanup(lambda: key.write_text(original))
+        for value in ("", "abc", "a" * 63, "g" * 64, original + "\n", original + "00"):
+            key.write_text(value)
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.cli("admin-key")
+        key.unlink()
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.cli("admin-key")
 
     def test_invalid_requests_stay_out_of_queue(self):
         token = self.issue("--write")["token"]
