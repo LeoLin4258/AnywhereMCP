@@ -20,6 +20,10 @@
   at startup, so foreground and Windows runs read it too.
 - The console sign-in and the README explain where the owner key comes from,
   including the `admin.key` file alternative to the CLI command.
+- Rewrote `README.md` for the current release and added an Indonesian
+  translation in `README.id.md`. Both link to the audit, competitor analysis,
+  evaluation and deployment docs, and document only install paths that work
+  today: the Linux x86-64 release installer and source builds.
 
 ## 1.0.0
 

@@ -4,7 +4,7 @@ AnywhereMCP ships v2.0.0 as a desktop-first release, followed by v2.1.0 with a b
 
 The plan comes from `docs/AUDIT.md` and `docs/COMPETITOR-ANALYSIS.md`. A feature is not added just because a competitor has it. Each item has to fit a single-owner gateway that binds to loopback first and keeps a human in control of risky actions.
 
-Status on 2026-12-28: D3, D4, D5, D7, D11 and D12 are done. P0.1 to P0.6 are done. D1, D2, D6, D8, D9 and D10 remain open.
+Status on 2026-12-28: D3, D4, D7, D11 and D12 are done. P0.1 to P0.6 are done. D5 has the wrapper and CI smoke jobs green, but the package is not published, so it stays open until `NPM_TOKEN` is configured. D6 has the EN and ID rewrite for the current release; its final pass adds desktop and npm paths after D1 and D5. D1, D2, D5, D6, D8, D9 and D10 remain open.
 
 ## v2.0.0: Desktop-first
 
@@ -52,9 +52,13 @@ This is the breaking half of the 2.0.0 pair with D1. Tests cover route absence a
 
 A small package in `npm/` so `npm i -g anywheremcp` works and the npm badges are real. `postinstall.js` downloads the release asset for the current OS and arch and verifies it against `SHA256SUMS.txt`; `bin.js` runs the binary. Node 18 or newer. Leave out telemetry and runtime dependencies. The publish job runs on tags and needs the `NPM_TOKEN` secret. Tests: CI smoke on Ubuntu, macOS and Windows.
 
+Status on 2026-12-28: the wrapper and all three OS smoke jobs are green. The package is not on the registry because the repository has no `NPM_TOKEN` secret. The publish job skips with a message until the secret exists.
+
 ### D6: README rewrite in English and Indonesian, issue #6
 
 New structure: badges, what AnywhereMCP is and why (linked to audit, competitor analysis and evaluation evidence), installation one-liners, a 60-second quickstart, how to use the console and CLI, docs links, license, contributing. `README.id.md` carries the Indonesian version and both files get a language switcher. No performance or compatibility claim without a test or doc behind it. Tests: docs link check in CI.
+
+Status on 2026-12-28: `README.md` and `README.id.md` carry the new structure with a language switcher and links checked by `tests/links.mjs`. Installation documents the Linux x86-64 one-line installer that the live v1.0.0 release serves, and source builds for Windows, macOS and Linux ARM64. The final pass adds the desktop app and npm install paths once D1 and D5 are live; no badge or command points at those paths yet.
 
 ### D7: Deployment audit, issue #7 (done in `608574c`)
 

@@ -5,62 +5,94 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-stable-orange?logo=rust)](https://www.rust-lang.org/)
 
+**English** | [Bahasa Indonesia](README.id.md)
+
 **Code from anywhere. Stay in control.**
 
-Run a Rust gateway on the desktop, development server or VPS that holds your
-checkout. Connect a web-based assistant that supports custom MCP servers and
-Bearer tokens, or use a local stdio client. The assistant needs no companion
-desktop app. The gateway runs on the host and you control it from a local
-browser or the CLI.
+Run a Rust gateway on the machine that holds your checkout: a desktop, a
+development server or a VPS. Connect a web-based assistant that supports
+custom MCP servers and Bearer tokens, or use a local stdio client. The
+assistant needs no companion app. You control the gateway from the local
+browser console or the CLI.
 
 Give a reviewer access to Git summaries, let a coding agent request edits,
 and leave a handoff for tomorrow's session. Each client gets its own token.
 
-**Version 1.0.0** · [Offline demo](docs/index.html) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
-
-Start on a disposable checkout. The Linux bundle targets x86-64. See
-[compatibility](docs/development.md#compatibility) for other platforms and
-optional integrations. Open the demo from an extracted copy of the project.
-
 ![Reviewing an agent request in the local console](docs/overview.png)
-
-[Remote access](docs/access.md) · [Memory and chat](docs/models.md) ·
-[Jobs and workflows](docs/workflows.md) · [Linux installation](docs/linux.md)
 
 ## What's inside
 
-- **Scoped access.** Every client gets its own Bearer token, lifetime, and
-  access scope. Concurrency limits and tool rules are enforced by the gateway.
-  Executable jobs start denied; the owner must register a fixed command and
-  change its rule before use.
+- **Scoped access.** Every client gets its own Bearer token with a lifetime
+  and access scope. Tool rules, shared limits and concurrency caps are
+  enforced by the gateway. Executable jobs start denied until the owner
+  registers a fixed command and changes its rule. See
+  [Access and approvals](docs/access.md).
 - **Approvals from console or phone.** Requests marked Ask wait for a human
-  decision in the local console or CLI, or through Telegram, WhatsApp Business,
-  a signed webhook, or ntfy. An agent cannot approve its own request.
+  decision in the console or CLI, or through Telegram, WhatsApp Business,
+  a signed webhook or ntfy. An agent cannot approve its own request. See
+  [Approval channels](docs/approvals.md).
 - **Memory across sessions.** Notes and handoffs live in the workspace's
-  private SQLite database, with keyword, semantic, or hybrid search and
-  optional local models. Chat stays in your browser tab.
-- **Jobs and connectors.** Schedule fixed-argument jobs, expose narrow
-  SQLite or repository views through native connectors, add adapters with the
-  Rust SDK, or enable an optional Linux virtual desktop.
+  private SQLite database, with keyword, semantic or hybrid search and
+  optional local models. Chat stays in your browser tab. See
+  [Models and memory](docs/models.md).
+- **Jobs and integrations.** Schedule fixed-argument jobs, expose narrow
+  SQLite or repository views through native connectors, add adapters with
+  the Rust SDK, or enable an optional Linux virtual desktop. See
+  [Jobs and workflows](docs/workflows.md) and
+  [Connectors and integrations](docs/integrations.md).
 
-## Architecture
+## Why this exists
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg" />
-  <img src="docs/architecture-light.svg" width="100%" alt="Architecture diagram: web-based assistants and local MCP clients connect to the AnywhereMCP gateway, which exposes a trusted workspace, a private state directory, and optional services on the host." />
-</picture>
+The design starts from a threat model where a remote assistant has no
+direct shell on your machine. [The repository audit](docs/AUDIT.md)
+records the feature inventory, gaps and the fixes landed since the
+baseline. [The architecture](docs/ARCHITECTURE.md) describes the trust
+boundaries and data flow, and [Security](SECURITY.md) lists what is
+enforced today.
 
-The gateway binds its MCP listener (`:8931`) and owner API (`:8932`) to
-loopback by default. Remote clients reach the MCP listener through a tunnel you
-control; keep the console local. [Connect a client](docs/access.md) covers
-routes, tokens, and the emergency stop, and [Security](SECURITY.md) describes
-the trust boundaries.
+[The competitor analysis](docs/COMPETITOR-ANALYSIS.md) compares
+AnywhereMCP with Obot, Docker MCP Gateway, IBM ContextForge, Bifrost and
+Composio using official sources. [Evaluations](docs/EVALUATION.md)
+publishes measured numbers tied to commits and CI runs, with raw JSON
+under `docs/evaluation/`. Weak numbers stay in the table; the fix goes
+into the product or the test.
 
-## Build from source
+## Install
 
-Use current stable Rust with Cargo, a C compiler for bundled SQLite and
+### Linux x86-64
+
+Install the latest release with checksum verification:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/farrashaykar/AnywhereMCP/main/packaging/install-web.sh | sh
+```
+
+The script downloads the release bundle, verifies its SHA-256 against the
+release manifest and installs `anywheremcp` into `~/.local/bin`. Add that
+directory to `PATH` if needed. The offline bundle needs glibc 2.39 or
+newer. The console and its assets are embedded. Rollback and systemd setup
+are in [Linux installation](docs/linux.md).
+
+You can also download the bundle from
+[Releases](https://github.com/farrashaykar/AnywhereMCP/releases/latest),
+verify the signed manifest with the steps in
+[Linux installation](docs/linux.md) and run `./install.sh` from the
+extracted bundle.
+
+### Windows, macOS and Linux ARM64
+
+The `v1.0.0` release page carries the Linux x86-64 bundle and a source
+archive. Build from source below on other platforms. The Checks workflow
+builds and tests source on Windows, macOS (Apple Silicon and Intel) and
+Linux ARM64; see [compatibility](docs/COMPATIBILITY.md) for the matrix.
+The release workflow defines assets for those targets for future tags.
+[Deployment options](docs/DEPLOYMENT.md) covers every path per platform.
+
+### Build from source
+
+Use current stable Rust with Cargo, a C compiler for bundled SQLite, and
 Node.js 24 with npm. Build the dashboard first. Cargo embeds those assets
-in the executable, so running the gateway requires no Node.js process.
+in the executable, so running the gateway needs no Node.js process.
 
 ```sh
 npm ci --prefix web
@@ -68,102 +100,142 @@ npm run build --prefix web
 cargo build --locked --release
 ```
 
-## Try a read request
+The binary is `target/release/anywheremcp` (or `anywheremcp.exe` on
+Windows). Local check commands are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-These commands assume a POSIX shell at the repository root. Use a fresh
-directory for each trial. On Windows the executable ends in `.exe`.
+## Quickstart
+
+These commands assume the Linux x86-64 install and a POSIX shell. Use a
+fresh directory for the trial.
 
 ```sh
-export AMCP_HOME="$PWD/.state"
-mkdir -p sample-app
-echo 'Hello from the workspace' > sample-app/hello.txt
-./target/release/anywheremcp init sample-app
-./target/release/anywheremcp start
+mkdir -p "$HOME/anywheremcp-trial"
+echo 'Hello from the workspace' > "$HOME/anywheremcp-trial/hello.txt"
+anywheremcp init "$HOME/anywheremcp-trial"
+anywheremcp start
 ```
 
-1. In another terminal at the repository root, set the same `AMCP_HOME` and
-   run `./target/release/anywheremcp admin-key`. Sign in to
-   [the local console](http://127.0.0.1:8932) with that key. The same key is
-   the single line of `admin.key` inside the state directory, if you prefer
-   to open the file.
-2. Under **Connections**, add an agent. Keep the read-only, 60-minute default
-   for this test. Copy the new agent token while it is visible.
-3. In a client that supports Streamable HTTP and Bearer credentials, set the
-   endpoint to `http://127.0.0.1:8931/mcp`. Use the agent token in the
-   Authorization header. Keep the owner key out of client settings.
-4. Ask the client to call `read_file` with `{"path":"hello.txt"}`. Review the
-   request in **Approvals** and select **Approve once**.
-5. Have the same agent call `approval_resume` with the returned request ID.
-   The result includes the file text and its SHA-256 revision.
-6. Revoke the token under **Connections**. Use Ctrl+C to stop the gateway.
+`start` prints the console URL (`http://127.0.0.1:8932/`) and opens it
+when a terminal is attached. In a second terminal, print the owner key:
+
+```sh
+anywheremcp admin-key
+```
+
+1. Sign in to the console with that key. The same key is the single line
+   of `admin.key` in the default state directory `~/.anywheremcp`.
+2. Open **Connections** and add an agent. Keep the read-only, 60 minute
+   default for this test. Copy the new agent token while it is visible.
+3. In a client that supports Streamable HTTP and Bearer credentials, set
+   the endpoint to `http://127.0.0.1:8931/mcp` and use the agent token in
+   the `Authorization` header. Keep the owner key out of client settings.
+4. Ask the client to call `read_file` with `{"path":"hello.txt"}`. Review
+   the request in **Approvals** and select **Approve once**.
+5. Have the same agent call `approval_resume` with the returned request
+   ID. The result includes the file text and its SHA-256 revision.
+6. Revoke the token in **Connections** and stop the gateway with Ctrl+C.
 
 For a local stdio client, run the same binary with the argument `stdio`,
 the same `AMCP_HOME` and the agent token in `AMCP_TOKEN`. The daemon must
-already be running. Use `start --no-dashboard` to administer it via the CLI.
+already be running. Use `start --no-dashboard` to administer it through
+the CLI without serving the console.
 
-## Access and approvals
+## Use it
 
-| Setting | Default | What changes |
+### Console
+
+The local console at `http://127.0.0.1:8932/` covers Connections,
+Approvals, Policies, Memory, Chat, Workflows, Models, Activity and
+Settings. **Pause access** blocks new calls and clears approvals. The
+**kill switch** revokes every token, cancels managed jobs, stops the
+virtual desktop and disables schedules, channels and native connectors.
+The lock persists across restart. Recovery steps are in
+[Access and approvals](docs/access.md#emergency-stop).
+
+### CLI
+
+Run `anywheremcp --help` for grouped commands: Setup, Daily, Access and
+Advanced. Common commands:
+
+```sh
+anywheremcp status
+anywheremcp approvals
+anywheremcp approve <request-id>
+anywheremcp issue reviewer --read-only --minutes 15
+anywheremcp revoke <agent-id>
+```
+
+`issue` creates a token with the requested scope. `--no-lease` removes
+the expiry; use it only when you manage revocation yourself.
+
+### Connect a client
+
+| Client | Endpoint | Credential |
 | --- | --- | --- |
-| Token lifetime | 60 minutes | Choose 1–1440 minutes or **No lease** until revoked. |
-| Concurrent access | 8 agents, 8 calls | [Reserve access for one agent](docs/access.md#share-a-gateway-or-reserve-it-for-one-agent) or set shared limits. |
-| Tunnel hostnames | 1 allowed, none registered | Add up to 8 routes to the same workspace. |
-| Access | Read only | **Follow tool rules** also permits authorized writes and jobs. |
-| Approval window | 5 minutes | Choose 1–60 minutes. Token expiry can shorten the window. |
-| Directory listing | Allow | Return up to 500 entries in one directory. |
-| Text files, Git summaries, notes and handoffs | Ask | Review the arguments before the client resumes. |
-| Executable jobs | Deny | Register a job and change its rule before use. |
+| Local stdio client | `anywheremcp stdio` | `AMCP_TOKEN` |
+| Local Streamable HTTP client | `http://127.0.0.1:8931/mcp` | Bearer agent token |
+| Remote HTTP client | Your HTTPS hostname plus `/mcp` | Bearer agent token |
+| Owner | `http://127.0.0.1:8932/` or CLI | Owner key |
 
-The **Policies** page sets defaults for new tokens. Override them when creating a
-connection. Existing token lifetimes stay unchanged. Tool rules apply to all
-connections. Saving policy or restarting clears pending and approved requests.
-A token with no lease still requires authentication and follows tool rules.
+Both listeners bind to loopback by default. Remote clients reach the MCP
+listener through a tunnel you control. The owner API stays local. See
+[Connect a client](docs/access.md) for tunnel registration, OAuth routes
+and token scopes, and [Deployment](docs/DEPLOYMENT.md) for VPS setups.
 
-### Stop access quickly
+### Approvals away from the desk
 
-**Pause access** blocks new calls and clears approvals. Running jobs can finish.
-**Kill switch** revokes every token, cancels managed jobs, stops the virtual
-desktop and disables schedules, channels and native connectors. The emergency
-lock survives restart. See [recovery steps](docs/access.md#emergency-stop).
-
-### Review requests from your phone
-
-Open **Approvals** to choose [Telegram or WhatsApp Business](docs/approvals.md).
-Channels start disabled. A signed webhook and ntfy are also available. You can approve Git summaries and root
-listings from chat. Review writes and jobs locally. The first decision wins
-across the dashboard, CLI and approval channels.
+Open **Approvals** to connect [Telegram or WhatsApp Business](docs/approvals.md).
+Channels start disabled. A signed webhook and ntfy are also available.
+The first decision wins across console, CLI and channels.
 
 ![Approval settings in the local console](docs/approval-channels.png)
 
-Run `anywheremcp --help` for CLI commands. For example, `issue reviewer
---read-only --minutes 15` creates a short-lived token. Use `issue lab
---no-lease` only when you can manage revocation yourself.
+### More
 
-## A few ways to use the gateway
-
-| Goal | Where to start |
+| Task | Start here |
 | --- | --- |
-| Connect a browser-based client | [Register a tunnel](docs/access.md) and give the client a scoped token. |
 | Review an edit | Choose **Compare versions** on a write request. Enable file recovery in **Activity** before the edit if you need rollback. |
-| Hand work to a second agent | Save a handoff in **Memory**. Let the next client call `handoff_read`. |
-| Find a decision by meaning | [Select an embedding model](docs/models.md) and use semantic or hybrid search. |
+| Hand work to another agent | Save a handoff in **Memory**. Let the next client call `handoff_read`. |
+| Search notes by meaning | [Select an embedding model](docs/models.md) and use semantic or hybrid search. |
 | Chat with a local model | Choose a chat model and opt into memory or tool suggestions per conversation. |
-| Run a repeatable build | [Register jobs](docs/workflows.md), put them in order and choose manual runs or an interval. |
+| Run a repeatable build | [Register jobs](docs/workflows.md), order them and choose manual runs or an interval. |
 | Read a reporting view | [Enable a connector](docs/integrations.md) for a SQLite view or a repository. |
 | Drive a test application | Start a [virtual desktop](docs/desktop.md) and take control when needed. |
-| Extend the gateway | Use the [Rust SDK](sdk/README.md) or a fixed adapter for another MCP server, a reporting view or Chromium. |
+| Extend the gateway | Use the [Rust SDK](sdk/README.md) or a fixed adapter. |
 
-## Deployment limits
+## Limits and deployment
 
-This build serves one owner and one trusted checkout. It accepts Streamable
-HTTP POST requests on loopback and supports a separate, operator-managed
-HTTPS proxy. For a registered OAuth client, configure a dedicated
-[OAuth route](docs/access.md#use-an-oauth-authorization-server).
-Keep the console on loopback. This project operates no public relay.
+This build serves one owner and one trusted checkout. It accepts
+Streamable HTTP POST requests on loopback and supports a separate,
+operator-managed HTTPS proxy. Keep the console on loopback. The project
+operates no public relay. See [Deployment options](docs/DEPLOYMENT.md).
 
-A remote assistant cannot reach localhost on your laptop through its own
-localhost. Set up a route it can actually reach. Understand which service
-will receive each file, note or tool result before granting access.
+Shared defaults: 8 concurrent agents, 8 concurrent calls and 8 HTTP
+requests in flight. Bodies over 256 KiB are rejected with 413. Directory
+listings return at most 500 entries. Text reads stop at 128 KiB. Shared
+memory holds up to 10,000 notes and activity keeps the latest 1,000
+events. [Reliability](docs/RELIABILITY.md) lists the limits and tests.
+
+## Docs
+
+- [Offline demo](docs/index.html) (open from an extracted copy of the repository)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Access and approvals](docs/access.md)
+- [Approval channels](docs/approvals.md)
+- [Models and memory](docs/models.md)
+- [Jobs and workflows](docs/workflows.md)
+- [Connectors and integrations](docs/integrations.md)
+- [Virtual desktop](docs/desktop.md)
+- [Linux installation](docs/linux.md)
+- [Deployment options](docs/DEPLOYMENT.md)
+- [Compatibility](docs/COMPATIBILITY.md)
+- [Evaluation](docs/EVALUATION.md)
+- [Reliability](docs/RELIABILITY.md)
+- [Performance methodology](docs/PERFORMANCE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Audit](docs/AUDIT.md) and [competitor analysis](docs/COMPETITOR-ANALYSIS.md)
+- [Security](SECURITY.md)
+- [Changelog](CHANGELOG.md)
 
 ## Contribute
 
@@ -180,4 +252,4 @@ portions of the software. Third-party components retain their own licenses.
 We support small and medium-sized enterprises (SMEs) and social initiatives.
 We invite only large companies to consider voluntary sponsorship.
 
-[Corporate sponsorship](SPONSORS.md) · [Branding guidance](BRANDING.md)
+[Corporate sponsorship](SPONSORS.md) | [Branding guidance](BRANDING.md)
