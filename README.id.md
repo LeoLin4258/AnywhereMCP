@@ -107,7 +107,7 @@ Untuk klien stdio lokal, jalankan binary yang sama dengan argumen `stdio`, `AMCP
 
 Konsol lokal di `http://127.0.0.1:8932/` mencakup Connections, Approvals, Policies, Memory, Chat, Workflows, Models, Activity, dan Settings. **Pause access** memblokir panggilan baru dan menghapus persetujuan. **kill switch** mencabut semua token, membatalkan job terkelola, menghentikan desktop virtual, dan menonaktifkan jadwal, kanal, serta konektor native. Kuncinya bertahan setelah restart. Langkah pemulihan ada di [Akses dan persetujuan](docs/access.md#emergency-stop).
 
-<p align="center"><img src="docs/approvals.png" alt="Antrean persetujuan di konsol lokal dengan permintaan tulis dan job yang menunggu, bukti diff, dan pengaturan kanal persetujuan" width="100%"></p>
+<p align="center"><img src="docs/approvals.png" alt="Antrean persetujuan di konsol lokal dengan diff tulis yang menunggu dan permintaan job terdaftar" width="100%"></p>
 
 ### CLI
 
@@ -136,7 +136,7 @@ Kedua listener terikat ke loopback secara bawaan. Klien jarak jauh mencapai list
 
 ### Persetujuan di luar meja
 
-Buka **Approvals** untuk menghubungkan [Telegram atau WhatsApp Business](docs/approvals.md). Kanal mulai dalam keadaan nonaktif. Webhook bertanda tangan dan ntfy juga tersedia. Keputusan pertama menang di konsol, CLI, dan kanal; penulisan dan job tetap ditinjau secara lokal.
+Buka **Approvals** lalu tab **Channels** untuk menghubungkan [Telegram atau WhatsApp Business](docs/approvals.md). Kanal mulai dalam keadaan nonaktif. Webhook bertanda tangan dan ntfy juga tersedia. Keputusan pertama menang di konsol, CLI, dan kanal; penulisan dan job tetap ditinjau secara lokal.
 
 ### Lainnya
 

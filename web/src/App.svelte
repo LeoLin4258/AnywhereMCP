@@ -38,6 +38,7 @@
   import RefreshCw from '@lucide/svelte/icons/refresh-cw'
   import ShieldCheck from '@lucide/svelte/icons/shield-check'
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
+  import Settings2 from '@lucide/svelte/icons/settings-2'
   import Sun from '@lucide/svelte/icons/sun'
   import X from '@lucide/svelte/icons/x'
   import Terminal from '@lucide/svelte/icons/terminal'
@@ -50,9 +51,46 @@
     { label: 'Memory', icon: Database },
     { label: 'Models', icon: Cpu },
     { label: 'Chat', icon: MessageSquare },
-    { label: 'Jobs', icon: Boxes },
+    { label: 'Workflows', icon: Boxes },
     { label: 'Activity', icon: Activity },
   ]
+  const pageDescriptions: Record<string, string> = {
+    Connections:
+      'Tokens and routes that let MCP clients reach this workspace. Every token has its own lease and scope.',
+    Approvals: 'Requests that need your decision. Check the evidence, then approve once or reject.',
+    Policies:
+      'Defaults for new connections, tool permissions, and concurrent access. Existing token lifetimes stay unchanged.',
+    Settings:
+      'Desktop app, appearance, connectors and virtual desktop. The gateway itself stays owned by the CLI and this host.',
+    Memory: 'Notes and handoffs shared between sessions and agents. Entries never contain secrets.',
+    Models:
+      'Choose installed models for chat and semantic memory. Credentials and model servers stay on this host.',
+    Chat: 'Ask the local model about this workspace. Suggested tools run through your agent token and its policy.',
+    Workflows:
+      'Run registered jobs in sequence. Each step requires Allow. A failed step stops the run and its schedule.',
+    Activity: 'Up to 100 recent tool runs and events. Export contains no arguments or results.',
+  }
+  const ruleLevels = ['allow', 'ask', 'deny'] as const
+  const toolDescriptions: Record<string, string> = {
+    list_files: 'List up to 500 entries in one directory',
+    read_file: 'Read a text file up to 128 KiB',
+    write_file: 'Replace a file after a digest check',
+    git_summary: 'Read commits, diffs and branch status',
+    memory_save: 'Store a note or handoff in shared memory',
+    memory_search: 'Search notes by keyword or embeddings',
+    handoff_read: 'Read the latest handoff note',
+    run_task: 'Run a registered fixed-command job',
+    browser_snapshot: 'Snapshot the optional virtual desktop',
+    connector_call: 'Read a registered reporting view',
+    desktop: 'Control the optional virtual desktop',
+  }
+  type ThemePref = 'system' | 'light' | 'dark'
+  const themeOptions: { id: ThemePref; label: string }[] = [
+    { id: 'light', label: 'Light' },
+    { id: 'dark', label: 'Dark' },
+    { id: 'system', label: 'System' },
+  ]
+  const storedAppearance = localStorage.getItem('appearance')
   let key = $state(''),
     page = $state('Overview'),
     message = $state(''),
@@ -60,7 +98,15 @@
     busy = $state(false),
     offline = $state(false),
     desktop = $state(false),
-    desktopHome = $state('')
+    desktopHome = $state(''),
+    ownerPort = $state<number | null>(null),
+    approvalTab = $state<'queue' | 'channels'>('queue'),
+    policyTab = $state<'rules' | 'concurrency'>('rules'),
+    lastSync = $state(0),
+    appearance = $state<ThemePref>(
+      storedAppearance === 'dark' || storedAppearance === 'light' ? storedAppearance : 'system',
+    ),
+    systemDark = $state(matchMedia('(prefers-color-scheme: dark)').matches)
   let snapshot: Snapshot | undefined = $state(),
     draft = $state<Policy>({
       rules: {},
@@ -71,10 +117,7 @@
       no_lease: false,
     }),
     base = $state('')
-  let dark = $state(
-    localStorage.getItem('appearance') === 'dark' ||
-      (!localStorage.getItem('appearance') && matchMedia('(prefers-color-scheme: dark)').matches),
-  )
+  let dark = $derived(appearance === 'dark' || (appearance === 'system' && systemDark))
   let issuing = $state(false),
     name = $state(''),
     readonly = $state(true),
@@ -124,8 +167,39 @@
     if (outcome === 'failed') return 'Failed'
     return 'Running'
   }
+  function endpointHost(url: string) {
+    try {
+      return new URL(url).host
+    } catch {
+      return url
+    }
+  }
+  function toolDescription(tool: string) {
+    return toolDescriptions[tool] || 'Uses the gateway policy and approval rules.'
+  }
+  function ruleLabel(rule: string) {
+    return rule === 'allow' ? 'Allow' : rule === 'ask' ? 'Ask' : rule === 'deny' ? 'Deny' : rule
+  }
+  function ruleClass(rule: string) {
+    return rule === 'allow' ? 'approved' : rule === 'ask' ? 'pending' : 'denied'
+  }
+  function setAppearance(next: ThemePref) {
+    appearance = next
+    localStorage.setItem('appearance', next)
+  }
+  function closeDrawer() {
+    if (issuing) issuing = false
+    else if (issued) issued = ''
+  }
+  let ownerLabel = $derived(ownerPort ? '127.0.0.1:' + ownerPort : ownerApi)
+  let formEl = $state<HTMLFormElement>()
   $effect(() => {
     document.documentElement.dataset.mode = dark ? 'dark' : 'light'
+  })
+  $effect(() => {
+    if (issuing && formEl) {
+      formEl.querySelector<HTMLElement>('input, select, textarea, button')?.focus()
+    }
   })
   function resetPolicy() {
     if (snapshot) {
@@ -136,6 +210,8 @@
   function navigate(next: string) {
     if (page === 'Policies' && changed && !confirm('Discard unsaved policy changes?')) return
     page = next
+    if (next === 'Approvals') approvalTab = 'queue'
+    if (next === 'Policies') policyTab = 'rules'
     issuing = false
     issued = error = message = ''
     resetPolicy()
@@ -152,6 +228,7 @@
       }
       snapshot = state
       offline = false
+      lastSync = Date.now()
       if (!changed) resetPolicy()
     } catch (e) {
       if (seq !== revision) return
@@ -164,6 +241,7 @@
     const status = await desktopStatus()
     desktop = true
     desktopHome = status.home || ''
+    ownerPort = status.admin_port ?? null
     if (status.ready) {
       key = 'desktop'
       await refresh()
@@ -172,11 +250,19 @@
     }
   }
   onMount(() => {
+    const media = matchMedia('(prefers-color-scheme: dark)')
+    const systemChange = (event: MediaQueryListEvent) => {
+      systemDark = event.matches
+    }
+    media.addEventListener('change', systemChange)
     const timer = setInterval(() => {
       if (snapshot && !busy && !document.hidden) void refresh()
     }, 4000)
     if (isDesktop()) void desktopSignIn()
-    return () => clearInterval(timer)
+    return () => {
+      clearInterval(timer)
+      media.removeEventListener('change', systemChange)
+    }
   })
   function newConnection() {
     if (!snapshot) return
@@ -256,6 +342,12 @@
     )
   }
 </script>
+
+<svelte:window
+  onkeydown={(event) => {
+    if (event.key === 'Escape' && (issuing || issued)) closeDrawer()
+  }}
+/>
 
 {#snippet brand()}
   <div class="brand">
@@ -345,21 +437,39 @@
           </button>
         {/each}
       </nav>
-      <footer>Local console <code>v{snapshot.version}</code></footer>
+      <footer>
+        <button
+          class={['footer-settings', { active: page === 'Settings' }]}
+          aria-label="Settings"
+          aria-current={page === 'Settings' ? 'page' : undefined}
+          onclick={() => navigate('Settings')}
+        >
+          <Settings2 size={15} />Settings
+        </button>
+        <div class="footer-meta">
+          <span>v{snapshot.version}</span>
+          <span>Owner API {ownerLabel}</span>
+          <span>MCP {endpointHost(snapshot.local_endpoint)}</span>
+        </div>
+      </footer>
     </aside>
     <div class="body">
       <header>
         <div class="crumb">
           <Boxes size={18} /><strong>{snapshot.workspace}</strong><ChevronRight size={14} />{page}
         </div>
+        <span class={['sync', { offline }]}>
+          <span class={['dot', { muted: offline }]}></span>{offline
+            ? 'Offline'
+            : lastSync
+              ? 'Synced just now'
+              : 'Connecting'}
+        </span>
         <button class="icon" aria-label="Refresh" onclick={refresh}><RefreshCw size={16} /></button>
         <button
           class="icon"
           aria-label="Toggle theme"
-          onclick={() => {
-            dark = !dark
-            localStorage.setItem('appearance', dark ? 'dark' : 'light')
-          }}
+          onclick={() => setAppearance(dark ? 'light' : 'dark')}
         >
           {#if dark}<Sun size={17} />{:else}<Moon size={17} />{/if}
         </button>
@@ -400,8 +510,46 @@
                 {snapshot.agents.length}
                 {snapshot.agents.length === 1 ? 'connection is' : 'connections are'} active.
               </p>
+            {:else if pageDescriptions[page]}
+              <p class="page-sub">{pageDescriptions[page]}</p>
             {/if}
           </div>
+          {#if page === 'Approvals'}
+            <div class="tabs" role="group" aria-label="Approval view">
+              <button
+                aria-pressed={approvalTab === 'queue'}
+                class={{ active: approvalTab === 'queue' }}
+                onclick={() => (approvalTab = 'queue')}
+              >
+                Queue · {pending}
+              </button>
+              <button
+                aria-pressed={approvalTab === 'channels'}
+                class={{ active: approvalTab === 'channels' }}
+                onclick={() => (approvalTab = 'channels')}
+              >
+                Channels
+              </button>
+            </div>
+          {/if}
+          {#if page === 'Policies'}
+            <div class="tabs" role="group" aria-label="Policies view">
+              <button
+                aria-pressed={policyTab === 'rules'}
+                class={{ active: policyTab === 'rules' }}
+                onclick={() => (policyTab = 'rules')}
+              >
+                Rules
+              </button>
+              <button
+                aria-pressed={policyTab === 'concurrency'}
+                class={{ active: policyTab === 'concurrency' }}
+                onclick={() => (policyTab = 'concurrency')}
+              >
+                Concurrency
+              </button>
+            </div>
+          {/if}
           {#if page === 'Overview'}
             <button disabled={busy || snapshot.locked} onclick={pause}>
               {#if snapshot.policy.paused}<Play size={15} /> Resume{:else}<Pause size={15} /> Pause access{/if}
@@ -507,7 +655,11 @@
               <div class="ov-head" style="margin-top: 24px">
                 <h2>Recently resolved</h2>
                 <div class="right">
-                  <button class="ov-link" onclick={() => navigate('Activity')}>
+                  <button
+                    class="ov-link"
+                    aria-label="All activity"
+                    onclick={() => navigate('Activity')}
+                  >
                     Activity<ChevronRight size={13} />
                   </button>
                 </div>
@@ -581,11 +733,11 @@
                   </div>
                   <div class="kv-row">
                     <span class="k">Owner API</span>
-                    <span class="v mono">{ownerApi}</span>
+                    <span class="v mono">{ownerLabel}</span>
                   </div>
                   <div class="kv-row">
                     <span class="k">MCP listener</span>
-                    <span class="v mono">{snapshot.local_endpoint.replace(/^https?:\/\//, '')}</span>
+                    <span class="v mono">{endpointHost(snapshot.local_endpoint)}</span>
                   </div>
                   <div class="kv-row">
                     <span class="k">Version</span>
@@ -622,18 +774,49 @@
           </div>
         {/if}
         {#if page === 'Connections'}
-          <section>
-            <h2>MCP endpoint</h2>
-            <div class="endpoint">
-              <code>{snapshot.endpoint}</code><button
-                aria-label="Copy endpoint"
-                class="icon"
-                onclick={() => copy(snapshot!.endpoint)}
-              >
-                <Copy size={16} />
+          <div class="section-head">
+            <h2>Gateway endpoint</h2>
+          </div>
+          <section class="gateway-endpoint">
+            <div class="endpoint-bar">
+              <div class="endpoint">
+                <code>{snapshot.endpoint}</code>
+              </div>
+              <button type="button" onclick={() => copy(snapshot!.endpoint)}>
+                <Copy size={15} />Copy endpoint
               </button>
             </div>
-            <small>Streamable HTTP · Send the agent token as a Bearer header.</small>
+            <small class="helper">
+              Loopback only. Remote clients use an HTTPS tunnel you operate; only the MCP listener is
+              forwarded, never the owner API.
+            </small>
+            {#if snapshot.tunnels.length}
+              <div class="tunnel-list">
+                {#each snapshot.tunnels as host, i}
+                  <div class="tunnel-row">
+                    <div class="grow">
+                      <code>{host}</code>
+                      <small>
+                        Allowed tunnel hostname · {i + 1} of {snapshot.concurrency.limits.tunnels} slots
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      class="link danger"
+                      disabled={busy}
+                      onclick={() =>
+                        action(
+                          'tunnel',
+                          { url: host, mode: 'remove' },
+                          'URL removed. Stop the proxy separately.',
+                        )}
+                    >
+                      Forget URL
+                    </button>
+                  </div>
+                {/each}
+              </div>
+            {/if}
             {#key JSON.stringify(snapshot.tunnels)}
               <Tunnel
                 local={snapshot.local_endpoint}
@@ -653,174 +836,114 @@
           </section>
         {/if}
         {#if page === 'Connections'}
-          {#if issuing}
-            <section>
-              <h2>New connection</h2>
-              <form
-                onsubmit={preventDefault(() =>
-                  action(
-                    'issue',
-                    {
-                      name,
-                      readonly,
-                      no_lease: unlimited,
-                      minutes: unlimited ? null : duration,
-                      scope: limited ? { tools: grants, jobs } : null,
-                    },
-                    'Connection created.',
-                  ),
-                )}
-              >
-                <div class="fields">
-                  <label>
-                    Agent name<input
-                      required
-                      maxlength="48"
-                      placeholder="Coding assistant"
-                      bind:value={name}
-                    />
-                  </label>
-                  <label>
-                    Access<select bind:value={readonly}>
-                      <option value={true}>Read only</option><option value={false}>
-                        Follow tool rules
-                      </option>
-                    </select>
-                  </label>
-                  <label>
-                    Lifetime<select bind:value={unlimited}>
-                      <option value={false}>Timed lease</option><option value={true}>
-                        No lease · until revoked
-                      </option>
-                    </select>
-                  </label>
-                  {#if !unlimited}<label>
-                      Lease in minutes<input
-                        type="number"
-                        required
-                        min="1"
-                        max="1440"
-                        bind:value={duration}
-                      />
-                    </label>{/if}
-                </div>
-                <label class="inline">
-                  <input type="checkbox" bind:checked={limited} />Limit this connection to selected
-                  tools
-                </label>
-                {#if limited}
-                  <p>
-                    Choose tools and individual jobs. Read-only restrictions and global tool rules
-                    still apply.
-                  </p>
-                  <div class="fields">
-                    {#each Object.keys(snapshot.policy.rules).filter((t) => !['run_task', 'browser_snapshot', 'connector_call'].includes(t)) as tool}
-                      <label class="inline">
-                        <input type="checkbox" value={tool} bind:group={grants} /><code>
-                          {tool}
-                        </code>
-                      </label>
-                    {/each}
-                    {#each Object.keys(snapshot.jobs).filter((id) => !snapshot!.jobs[id].workflow_only) as job}
-                      <label class="inline">
-                        <input type="checkbox" value={job} bind:group={jobs} />Job · {job}
-                      </label>
-                    {/each}
-                  </div>
-                {/if}
-                {#if unlimited}<p>
-                    This token stays valid after restarts. Revoke it when the agent no longer needs
-                    access.
-                  </p>{/if}
-                <div class="actions">
-                  <button type="button" onclick={() => (issuing = false)}>Cancel</button><button
-                    class="primary"
-                    disabled={busy || (limited && !grants.length && !jobs.length)}
-                  >
-                    Create token
-                  </button>
-                </div>
-              </form>
-            </section>
-          {:else if issued}
-            <section>
-              <h2>Copy this token now</h2>
-              <p>You won't be able to retrieve it again.</p>
-              <div class="endpoint">
-                <code>{issued}</code><button
-                  aria-label="Copy token"
-                  class="icon"
-                  onclick={() => copy(issued)}
-                >
-                  <Copy size={16} />
-                </button>
-              </div>
-              <button onclick={() => (issued = '')}>Done</button>
-            </section>
-          {/if}
-          <section>
-            <h2>Active tokens</h2>
+          <div class="section-head">
+            <h2>Active connections</h2>
+            <small class="mono">{snapshot.agents.length} tokens</small>
+          </div>
+          <div class="ledger">
             {#each snapshot.agents as a}
-              <div class="row">
-                <Monitor size={18} />
-                <div class="grow">
+              <article class="entry">
+                <div class="entry-head">
                   <strong>{a.name} #{a.id}</strong>
-                  {#if a.scope}<small>
-                      Scope · {[...a.scope.tools, ...a.scope.jobs].join(', ')}
-                    </small>{/if}
-                  <small>
-                    {a.readonly ? 'Read only' : 'Tool rules'} · {a.expires
-                      ? 'Expires ' + timestamp(a.expires)
-                      : 'No lease · until revoked'}
-                  </small>
+                  <span class="tag">{a.readonly ? 'Read only' : 'Follow tool rules'}</span>
+                  <span class="right entry-end">
+                    <span class="tag approved">Active</span>
+                    <button
+                      disabled={busy}
+                      class="danger small"
+                      onclick={() =>
+                        confirm('Revoke this token and cancel its approvals?') &&
+                        action('revoke', { id: a.id }, 'Token revoked.')}
+                    >
+                      Revoke
+                    </button>
+                  </span>
                 </div>
-                <button
-                  disabled={busy}
-                  class="danger"
-                  onclick={() =>
-                    confirm('Revoke this token and cancel its approvals?') &&
-                    action('revoke', { id: a.id }, 'Token revoked.')}
-                >
-                  Revoke
-                </button>
+                {#if a.scope}<div class="entry-meta">
+                    Scope · {[...a.scope.tools, ...a.scope.jobs].join(', ')}
+                  </div>{/if}
+                <div class="entry-meta">
+                  {a.expires ? 'Expires ' + timestamp(a.expires) : 'No lease · until revoked'}
+                  {a.readonly ? ' · Read tools only' : ' · All tools'}
+                </div>
+              </article>
+            {:else}
+              <div class="entry">
+                <div class="entry-summary">
+                  No active tokens. Add a connection to grant an agent access.
+                </div>
               </div>
-            {:else}<p>No active tokens. Add a connection to grant an agent access.</p>{/each}
-          </section>
+            {/each}
+          </div>
+          <small class="page-note">
+            Read-only tokens cannot write or start jobs. Tool rules and approval windows apply to every
+            connection.
+          </small>
         {/if}
 
         <div>
-          {#if page === 'Approvals'}
-            <section>
-              <div class="split">
-                <h2>Approval queue</h2>
-                <small>{pending} pending</small>
-              </div>
+          {#if page === 'Approvals' && approvalTab === 'queue'}
+            <div class={['notice', 'amber', { muted: !pending }]}>
+              <span>
+                <strong>{pending} pending.</strong>
+                The first decision wins across this console, the CLI, and enabled channels.
+                Unanswered requests expire.
+              </span>
+            </div>
+            <div class="section-head">
+              <h2>Approval queue</h2>
+              <small class="mono">Live, refreshes every 4 s</small>
+            </div>
+            <div class="ledger">
               {#each snapshot.approvals as a (a.id)}
-                <article>
-                  <div class="split">
-                    <strong>{a.tool}</strong><small>Expires {timestamp(a.expires)}</small>
+                <article class={['entry', { pending: a.state === 'pending', approved: a.state !== 'pending' }]}>
+                  <div class="entry-head">
+                    <strong>{a.tool}</strong>
+                    {#if a.state === 'pending'}
+                      <span class="tag pending">Pending</span>
+                    {:else}
+                      <span class={['tag', a.state === 'rejected' ? 'denied' : 'approved']}>
+                        {a.state === 'rejected' ? 'Rejected' : 'Approved'}
+                      </span>
+                    {/if}
+                    <span class="right mono">
+                      {a.state === 'pending' ? minutesLeft(a.expires) : timestamp(a.expires)}
+                    </span>
                   </div>
-                  <small>{a.name} #{a.agent} · {a.id}</small>
-                  {#if a.tool === 'write_file' && a.state === 'pending'}
-                    <ChangePreview owner={key} id={a.id} path={a.args.path} />
-                    <details>
-                      <summary>Request arguments</summary>
-                      <pre>{JSON.stringify(a.args, null, 2)}</pre>
-                    </details>
-                  {:else}
-                    <pre>{JSON.stringify(a.args, null, 2)}</pre>
-                  {/if}
-                  {#each Object.entries(a.deliveries) as [channel, status]}
-                    <small class={{ danger: status === 'failed' }}>
-                      {channel === 'telegram' ? 'Telegram' : 'WhatsApp'} · {status === 'sent'
-                        ? 'Accepted by provider'
-                        : status === 'failed'
-                          ? 'Delivery failed. Review here.'
-                          : 'Queued'}
-                    </small>
-                  {/each}
+                  <div class="entry-meta">{a.name} #{a.agent} · {a.id}</div>
                   {#if a.state === 'pending'}
-                    <div class="actions">
+                    <p class="entry-summary">{approvalSummary(a)}</p>
+                    {#if a.tool === 'write_file'}
+                      {#if a.args.content}
+                        <div class="diff-block" aria-label="Proposed write">
+                          {#each String(a.args.content).split('\n').slice(0, 8) as line}
+                            <div class="add">+ {line}</div>
+                          {/each}
+                          {#if String(a.args.content).split('\n').length > 8}
+                            <div class="ctx">
+                              +{String(a.args.content).split('\n').length - 8} more lines in this file
+                            </div>
+                          {/if}
+                        </div>
+                      {/if}
+                      <ChangePreview owner={key} id={a.id} path={a.args.path} />
+                      <details>
+                        <summary>Request arguments</summary>
+                        <pre>{JSON.stringify(a.args, null, 2)}</pre>
+                      </details>
+                    {:else}
+                      <pre class="args">{JSON.stringify(a.args, null, 2)}</pre>
+                    {/if}
+                    {#each Object.entries(a.deliveries) as [channel, status]}
+                      <small class={{ danger: status === 'failed' }}>
+                        {channel === 'telegram' ? 'Telegram' : 'WhatsApp'} · {status === 'sent'
+                          ? 'Accepted by provider'
+                          : status === 'failed'
+                            ? 'Delivery failed. Review here.'
+                            : 'Queued'}
+                      </small>
+                    {/each}
+                    <div class="entry-actions">
                       <button
                         class="danger"
                         disabled={busy}
@@ -837,10 +960,16 @@
                         <Check size={16} /> Approve once
                       </button>
                     </div>
-                  {:else}<small>Approved · Waiting for the agent to resume</small>{/if}
+                  {:else}
+                    <small>
+                      {a.state === 'rejected'
+                        ? 'Rejected · The agent can read the decision in activity.'
+                        : 'Approved · Waiting for the agent to resume'}
+                    </small>
+                  {/if}
                 </article>
               {:else}
-                <div class="empty">
+                <div class="empty entry-empty">
                   <span class="badge"><ShieldCheck size={21} /></span>
                   <div>
                     <strong>Nothing to review</strong><small>
@@ -849,28 +978,24 @@
                   </div>
                 </div>
               {/each}
-            </section>
+            </div>
           {/if}
-          {#if page === 'Approvals'}
+          {#if page === 'Approvals' && approvalTab === 'channels'}
             <ChannelSettings
               channels={snapshot.channels}
               {busy}
               update={(channel, enabled) => action('channels', { channel, enabled }, '')}
             />
           {/if}
-          {#if page === 'Policies'}
-            {#key JSON.stringify(snapshot.concurrency.limits)}
-              <Concurrency {snapshot} {action} {busy} />
-            {/key}
+          {#if page === 'Policies' && policyTab === 'rules'}
             <form onsubmit={preventDefault(() => action('policy', draft, 'Policy saved.'))}>
+              <div class="section-head">
+                <h2>Connection defaults</h2>
+                <button type="button" onclick={resetPolicy}>Discard edits</button>
+              </div>
               <section>
-                <div class="split">
-                  <h2>Connection defaults</h2>
-                  <button type="button" onclick={resetPolicy}>Discard edits</button>
-                </div>
-                <p>
-                  These defaults apply to new connections. You can override them when issuing a
-                  token.
+                <p class="section-help">
+                  Applied when a new token is issued. Override them per connection in Add connection.
                 </p>
                 <div class="fields">
                   <label>
@@ -894,7 +1019,7 @@
                         min="1"
                         max="1440"
                         bind:value={draft.lease_minutes}
-                      />
+                      /><small>1 to 1440 minutes. Shorter leases contain a leaked token.</small>
                     </label>{/if}
                   <label>
                     Approval in minutes<input
@@ -903,27 +1028,45 @@
                       min="1"
                       max="60"
                       bind:value={draft.approval_minutes}
-                    />
+                    /><small>1 to 60 minutes. Token expiry can shorten the window.</small>
                   </label>
                 </div>
               </section>
-              <section>
+              <div class="section-head">
                 <h2>Tool permissions</h2>
-                <p>Rules apply to all tokens. Read-only tokens can never write or start jobs.</p>
-                {#each Object.keys(draft.rules) as tool}
-                  <div class="row">
-                    <code class="grow">{tool}</code><select
-                      aria-label={tool}
-                      bind:value={draft.rules[tool]}
-                    >
-                      <option value="allow">Allow</option><option value="ask">Ask</option><option
-                        value="deny"
-                      >
-                        Deny
-                      </option>
-                    </select>
-                  </div>
-                {/each}
+                <span class="tag pending">
+                  {draft.rules.write_file === 'ask' || draft.rules.run_task === 'ask'
+                    ? 'Ask on writes and jobs'
+                    : 'Custom rules'}
+                </span>
+              </div>
+              <section>
+                <p class="section-help">
+                  Rules apply to all tokens. Read-only tokens can never write or start jobs. Changing
+                  a rule takes effect for every token after saving.
+                </p>
+                <div class="rules">
+                  {#each Object.keys(draft.rules) as tool}
+                    <div class="rule-row">
+                      <div class="rule-info">
+                        <code>{tool}</code>
+                        <small>{toolDescription(tool)}</small>
+                      </div>
+                      <div class="segmented rule-control" role="group" aria-label={tool}>
+                        {#each ruleLevels as level}
+                          <button
+                            type="button"
+                            class={[level, { selected: draft.rules[tool] === level }]}
+                            aria-pressed={draft.rules[tool] === level}
+                            onclick={() => (draft.rules[tool] = level)}
+                          >
+                            {ruleLabel(level)}
+                          </button>
+                        {/each}
+                      </div>
+                    </div>
+                  {/each}
+                </div>
               </section>
               <div class="save panel">
                 <small>
@@ -941,38 +1084,128 @@
                 </p>{/if}
             </form>
           {/if}
+          {#if page === 'Policies' && policyTab === 'concurrency'}
+            {#key JSON.stringify(snapshot.concurrency.limits)}
+              <Concurrency {snapshot} {action} {busy} />
+            {/key}
+          {/if}
+          {#if page === 'Settings'}
+            <div class="section-head"><h2>Desktop app</h2></div>
+            <section class="settings-panel">
+              <div class="ledger">
+                <div class="entry">
+                  <div class="entry-head">
+                    <strong>{desktop ? 'Owner key loaded from admin.key' : 'Owner key stays in this tab'}</strong>
+                    <span class="tag approved">Verified</span>
+                  </div>
+                  <div class="entry-meta">
+                    {desktop
+                      ? (desktopHome ? desktopHome + '/admin.key' : '~/.anywheremcp/admin.key') +
+                        ' · only sent to the loopback owner API'
+                      : 'Entered at sign-in · only sent to the loopback owner API'}
+                  </div>
+                </div>
+                <div class="entry">
+                  <div class="entry-head">
+                    <strong>Gateway attached to this app</strong><span class="tag">Local</span>
+                  </div>
+                  <div class="entry-meta">
+                    {snapshot.workspace} · v{snapshot.version} · MCP {endpointHost(snapshot.local_endpoint)} · Owner API {ownerLabel}
+                  </div>
+                </div>
+                {#if desktop}
+                  <div class="entry">
+                    <div class="entry-head">
+                      <strong>Keep running in the tray when the window closes</strong>
+                      <span class="tag approved">On</span>
+                    </div>
+                    <div class="entry-meta">
+                      Closing the window keeps the gateway and tray active. Use Quit in the tray menu
+                      to stop it.
+                    </div>
+                  </div>
+                {:else}
+                  <div class="entry">
+                    <div class="entry-head">
+                      <strong>Desktop app features</strong><span class="tag">Browser console</span>
+                    </div>
+                    <div class="entry-meta">
+                      Tray controls and private admin.key sign-in are available in the desktop app.
+                    </div>
+                  </div>
+                {/if}
+              </div>
+            </section>
+            <div class="section-head"><h2>Appearance</h2></div>
+            <section class="settings-panel">
+              <div class="ledger">
+                <div class="entry appearance-row">
+                  <strong>Theme</strong>
+                  <div class="segmented" role="group" aria-label="Theme">
+                    {#each themeOptions as option}
+                      <button
+                        type="button"
+                        aria-pressed={appearance === option.id}
+                        onclick={() => setAppearance(option.id)}
+                      >
+                        {option.label}
+                      </button>
+                    {/each}
+                  </div>
+                  <small>Follow the host setting by default.</small>
+                </div>
+              </div>
+            </section>
+            <Connectors {snapshot} {action} {busy} />
+            {#if snapshot.desktop && !snapshot.locked}
+              <Desktop owner={key} program={snapshot.desktop} />
+            {/if}
+          {/if}
           {#if page === 'Memory'}
             <Memory owner={key} ai={snapshot.ai} recent={snapshot.memory} {refresh} {navigate} />
           {/if}
           {#if page === 'Models'}
             <Models owner={key} ai={snapshot.ai} {refresh} {navigate} />
           {/if}
-          {#if page === 'Jobs'}
-            {#if snapshot.desktop && !snapshot.locked}<Desktop
-                owner={key}
-                program={snapshot.desktop}
-              />{/if}
-            <Connectors {snapshot} {action} {busy} />
+          {#if page === 'Workflows'}
             <Workflows {snapshot} owner={key} {refresh} />
-            <section>
+            <div class="section-head">
               <h2>Registered jobs</h2>
-              <p>
-                Define fixed commands in jobs.toml in the state directory. Restart the gateway to
-                load changes.
-              </p>
+              <small class="mono">{Object.keys(snapshot.jobs).length} registered</small>
+            </div>
+            <p class="section-help">
+              Define fixed commands in <code>jobs.toml</code> in the state directory. Restart the
+              gateway to load changes. Run-task jobs stay denied until their policy is changed.
+            </p>
+            <div class="ledger">
               {#each Object.entries(snapshot.jobs) as [id, job]}
-                <article>
-                  <strong>{id}</strong><small>
-                    {job.tool} · {job.seconds}s timeout · {snapshot.policy.rules[job.tool]}
-                    {job.workflow_only ? '· Workflow only' : ''}
-                    {#if job.container}
-                      · Isolated Docker job · {job.container.memory_mib} MiB per process{/if}
-                  </small>
+                <article class="entry">
+                  <div class="entry-head">
+                    <strong>{id}</strong>
+                    <span class={['tag', ruleClass(snapshot.policy.rules[job.tool] || 'deny')]}>
+                      {ruleLabel(snapshot.policy.rules[job.tool] || 'deny')}
+                    </span>
+                    <span class="right mono">{job.seconds} s</span>
+                  </div>
+                  <div class="entry-meta">
+                    {job.container
+                      ? `Docker isolated · ${job.container.memory_mib} MiB per process`
+                      : `Runs ${job.tool}`}
+                    {job.workflow_only ? ' · Workflow only' : ''}
+                  </div>
                   {#if job.container}<small><code>{job.container.image}</code></small>{/if}
-                  <pre>{JSON.stringify(job.connector || [job.program, ...job.args], null, 2)}</pre>
+                  <pre class="command">{job.connector
+                      ? JSON.stringify(job.connector)
+                      : [job.program, ...job.args].join(' ')}</pre>
                 </article>
-              {:else}<div class="empty"><Boxes size={22} />No jobs registered.</div>{/each}
-            </section>
+              {:else}
+                <div class="entry">
+                  <div class="entry-summary">
+                    No jobs registered. Add fixed commands in jobs.toml.
+                  </div>
+                </div>
+              {/each}
+            </div>
           {/if}
           <div class="chat-tab" hidden={page !== 'Chat'}>
             {#key JSON.stringify(snapshot.ai.settings.chat)}
@@ -1009,4 +1242,130 @@
       </main>
     </div>
   </div>
+  {#if issuing || issued}
+    <button class="drawer-backdrop" type="button" aria-label="Close dialog" onclick={closeDrawer}></button>
+    <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      {#if issuing}
+        <div class="drawer-head">
+          <div>
+            <small class="kicker">Connections</small>
+            <h2 id="drawer-title">New connection</h2>
+          </div>
+          <button class="icon" type="button" aria-label="Close" onclick={() => (issuing = false)}>
+            <X size={18} />
+          </button>
+        </div>
+        <p class="drawer-help">Create a scoped token for one MCP client. The token is shown once.</p>
+        <form
+          bind:this={formEl}
+          onsubmit={preventDefault(() =>
+            action(
+              'issue',
+              {
+                name,
+                readonly,
+                no_lease: unlimited,
+                minutes: unlimited ? null : duration,
+                scope: limited ? { tools: grants, jobs } : null,
+              },
+              'Connection created.',
+            ),
+          )}
+        >
+          <label>
+            Agent name<input
+              required
+              maxlength="48"
+              placeholder="Coding assistant"
+              bind:value={name}
+            />
+          </label>
+          <div class="fields two">
+            <label>
+              Access<select bind:value={readonly}>
+                <option value={true}>Read only</option><option value={false}>
+                  Follow tool rules
+                </option>
+              </select>
+            </label>
+            <label>
+              Lifetime<select bind:value={unlimited}>
+                <option value={false}>Timed lease</option><option value={true}>
+                  No lease · until revoked
+                </option>
+              </select>
+            </label>
+          </div>
+          {#if !unlimited}
+            <label>
+              Lease in minutes<input
+                type="number"
+                required
+                min="1"
+                max="1440"
+                bind:value={duration}
+              />
+              <small>1 to 1440 minutes.</small>
+            </label>
+          {/if}
+          <label class="check-line">
+            <input type="checkbox" bind:checked={limited} />
+            <span>
+              <strong>Limit this connection to selected tools</strong>
+              <small>Defaults and read-only restrictions still apply.</small>
+            </span>
+          </label>
+          {#if limited}
+            <p class="drawer-help">
+              Choose tools and individual jobs. Read-only restrictions and global tool rules still
+              apply.
+            </p>
+            <div class="check-grid">
+              {#each Object.keys(snapshot.policy.rules).filter((t) => !['run_task', 'browser_snapshot', 'connector_call'].includes(t)) as tool}
+                <label class="check-item">
+                  <input type="checkbox" value={tool} bind:group={grants} /><code>{tool}</code>
+                </label>
+              {/each}
+              {#each Object.keys(snapshot.jobs).filter((id) => !snapshot!.jobs[id].workflow_only) as job}
+                <label class="check-item">
+                  <input type="checkbox" value={job} bind:group={jobs} /><span>Job · {job}</span>
+                </label>
+              {/each}
+            </div>
+          {/if}
+          <div class="notice amber drawer-note">
+            The token is tied to this connection only. Revoking it cancels its pending approvals.
+          </div>
+          <div class="drawer-actions">
+            <button type="button" onclick={() => (issuing = false)}>Cancel</button>
+            <button class="primary" disabled={busy || (limited && !grants.length && !jobs.length)}>
+              Create token
+            </button>
+          </div>
+        </form>
+      {:else}
+        <div class="drawer-head">
+          <div>
+            <small class="kicker">Connections</small>
+            <h2 id="drawer-title">Copy this token now</h2>
+          </div>
+          <button class="icon" type="button" aria-label="Close" onclick={() => (issued = '')}>
+            <X size={18} />
+          </button>
+        </div>
+        <p class="drawer-help">
+          You won't be able to retrieve it again. Send it as a Bearer token to the MCP listener.
+        </p>
+        <div class="endpoint reveal">
+          <code>{issued}</code>
+          <button aria-label="Copy token" class="icon" onclick={() => copy(issued)}>
+            <Copy size={16} />
+          </button>
+        </div>
+        <div class="drawer-actions">
+          <button class="primary" onclick={() => (issued = '')}>Done</button>
+        </div>
+      {/if}
+    </div>
+  {/if}
 {/if}

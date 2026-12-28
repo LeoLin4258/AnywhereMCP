@@ -38,7 +38,7 @@ class Installable(unittest.TestCase):
             p.get_by_role("button", name=text, exact=True).click()
 
         click("Open dashboard")
-        click("Jobs")
+        click("Settings")
         click("Start desktop")
         preview = p.get_by_alt_text("Live application screen")
         expect(preview).to_be_visible()

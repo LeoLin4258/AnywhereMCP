@@ -1,10 +1,15 @@
 """Run with AMCP_PREVIOUS_BIN pointing to the previous, trusted executable."""
 
 import os
+import tomllib
 import unittest
 from pathlib import Path
 
 import integration
+
+EXPECTED_VERSION = tomllib.loads(
+    (Path(__file__).resolve().parent.parent / "Cargo.toml").read_text()
+)["package"]["version"]
 
 
 class Upgrade(unittest.TestCase):
@@ -26,7 +31,7 @@ class Upgrade(unittest.TestCase):
         finally:
             integration.BIN = new
         h.start()
-        self.assertEqual(h.owner()["version"], "1.0.0")
+        self.assertEqual(h.owner()["version"], EXPECTED_VERSION)
         self.assertEqual(
             h.owner("search", query="Existing")["items"][0]["text"],
             "Existing shared note",

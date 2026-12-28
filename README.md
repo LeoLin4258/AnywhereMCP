@@ -116,7 +116,7 @@ For a local stdio client, run the same binary with the argument `stdio`, the sam
 The local console at `http://127.0.0.1:8932/` covers Connections, Approvals, Policies, Memory, Chat, Workflows, Models, Activity and Settings. **Pause access** blocks new calls and clears approvals. The **kill switch** revokes every token, cancels managed jobs, stops the virtual desktop and disables schedules, channels and native connectors. The lock persists across restart. Recovery steps are in [Access and approvals](docs/access.md#emergency-stop).
 
 <p align="center">
-  <img src="docs/approvals.png" alt="Approval queue in the local console with pending write and job requests, diff evidence and approval channel settings" width="100%">
+  <img src="docs/approvals.png" alt="Approval queue in the local console with a pending write diff and a registered job request" width="100%">
 </p>
 
 ### CLI
@@ -146,7 +146,7 @@ Both listeners bind to loopback by default. Remote clients reach the MCP listene
 
 ### Approvals away from the desk
 
-Open **Approvals** to connect [Telegram or WhatsApp Business](docs/approvals.md). Channels start disabled. A signed webhook and ntfy are also available. The first decision wins across console, CLI and channels; writes and jobs are still reviewed locally.
+Open **Approvals** and its **Channels** tab to connect [Telegram or WhatsApp Business](docs/approvals.md). Channels start disabled. A signed webhook and ntfy are also available. The first decision wins across console, CLI and channels; writes and jobs are still reviewed locally.
 
 ### More
 

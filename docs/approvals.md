@@ -5,7 +5,7 @@ at a messaging provider. For remote decisions, you can also enable Telegram,
 WhatsApp Business Platform or a signed webhook. These adapters are experimental. The
 test suite uses local replicas of the provider endpoints.
 
-![The approval queue and channel settings in a test workspace](approvals.png)
+![The approval queue in a test workspace with a pending write diff and a registered job request](approvals.png)
 
 ## Who can decide
 

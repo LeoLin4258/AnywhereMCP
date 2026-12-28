@@ -123,7 +123,8 @@
   }
   .mode button[aria-pressed='true'] {
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
+    border-color: var(--accent);
   }
   small {
     font-weight: 400;

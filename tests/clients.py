@@ -103,6 +103,7 @@ class Clients(unittest.TestCase):
             tab.get_by_label("Owner key").fill(h.admin)
             tab.get_by_role("button", name="Open dashboard").click()
             tab.get_by_role("button", name="Approvals", exact=True).click()
+            tab.get_by_role("button", name="Channels", exact=True).click()
             switch = tab.get_by_role("switch", name="WhatsApp")
             expect(switch).to_have_attribute("aria-checked", "false")
             switch.click()
@@ -197,7 +198,7 @@ class Clients(unittest.TestCase):
                 "Policies",
                 "Memory",
                 "Activity",
-                "Jobs",
+                "Workflows",
                 "Chat",
             ):
                 click(page)

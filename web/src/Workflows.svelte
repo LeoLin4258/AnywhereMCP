@@ -51,9 +51,10 @@
   }
 </script>
 
-<section>
-  <div class="split">
+<section class="workflows-section">
+  <div class="section-head">
     <h2>Workflows</h2>
+    <small class="mono">{snapshot.workflows.length} registered</small>
     <button
       class="primary"
       disabled={!Object.keys(snapshot.jobs).length || editing}
@@ -62,10 +63,6 @@
       <Plus size={15} />New workflow
     </button>
   </div>
-  <p>
-    Run registered jobs in sequence. Each step requires Allow. A failed step stops the run and its
-    schedule.
-  </p>
   {#if error}<p role="alert">{error}</p>{/if}
   {#if editing}
     <form
@@ -141,82 +138,117 @@
       </div>
     </form>
   {/if}
-  {#each snapshot.workflows as flow}
-    {const active = $derived(['running', 'stopping'].includes(flow.state))}
-    <article>
-      <div class="split"><strong>{flow.name}</strong><span class="tag">{flow.state}</span></div>
-      <ol>
-        {#each flow.steps as step, i}
-          <li class={{ current: i + 1 === flow.position }}><code>{step}</code></li>
-        {/each}
-      </ol>
-      <small>
-        {flow.last_at ? 'Last started ' + timestamp(flow.last_at) : 'No runs yet'} · {flow.minutes
-          ? 'Every ' + flow.minutes + ' minutes'
-          : 'Manual'}
-        {flow.next_at
-          ? '· Next ' + timestamp(flow.next_at)
-          : flow.minutes && !active
-            ? '· Schedule suspended'
-            : ''}
-      </small>
-      <div class="actions">
-        {#if active || flow.minutes}
-          <button disabled={busy || flow.state === 'stopping'} onclick={() => run('stop', flow.id)}>
-            {active ? 'Stop after step' : 'Stop schedule'}
-          </button>
-        {/if}
-        {#if !active}
-          <button class="danger" disabled={busy} onclick={() => run('delete', flow.id)}>
-            Delete
-          </button>
-          <button disabled={editing} onclick={() => edit(flow)}>Duplicate</button>
-          <button
-            class="primary"
-            disabled={busy || snapshot.policy.paused}
-            onclick={() => run('run', flow.id)}
-          >
-            <Play size={13} />Run now
-          </button>
-        {/if}
+  {#if snapshot.workflows.length}
+    <div class="ledger">
+      {#each snapshot.workflows as flow}
+        {const active = $derived(['running', 'stopping'].includes(flow.state))}
+        <article class="entry">
+          <div class="entry-head">
+            <strong>{flow.name}</strong>
+            <span class="tag">
+              {flow.minutes ? 'Every ' + flow.minutes + ' minutes' : 'Manual'}
+            </span>
+            <span class={['right', 'tag', active ? 'pending' : flow.state === 'ok' ? 'approved' : '']}>
+              {flow.state}
+            </span>
+          </div>
+          <div class="entry-meta">
+            {flow.last_at ? 'Last started ' + timestamp(flow.last_at) : 'No runs yet'} · {flow.steps
+              .length} steps
+            {flow.next_at
+              ? '· Next ' + timestamp(flow.next_at)
+              : flow.minutes && !active
+                ? '· Schedule suspended'
+                : ''}
+          </div>
+          <ol class="flow-steps">
+            {#each flow.steps as step, i}
+              <li class={{ current: i + 1 === flow.position }}><code>{step}</code></li>
+            {/each}
+          </ol>
+          <div class="entry-actions">
+            {#if active || flow.minutes}
+              <button
+                disabled={busy || flow.state === 'stopping'}
+                onclick={() => run('stop', flow.id)}
+              >
+                {active ? 'Stop after step' : 'Stop schedule'}
+              </button>
+            {/if}
+            {#if !active}
+              <button class="danger" disabled={busy} onclick={() => run('delete', flow.id)}>
+                Delete
+              </button>
+              <button disabled={editing} onclick={() => edit(flow)}>Duplicate</button>
+              <button
+                class="primary"
+                disabled={busy || snapshot.policy.paused}
+                onclick={() => run('run', flow.id)}
+              >
+                <Play size={13} />Run now
+              </button>
+            {/if}
+          </div>
+        </article>
+      {/each}
+    </div>
+  {:else}
+    <div class="ledger">
+      <div class="entry entry-empty">
+        <div class="entry-summary">
+          No workflows yet. Register a job in jobs.toml, then create a workflow.
+        </div>
       </div>
-    </article>
-  {/each}
+    </div>
+  {/if}
 </section>
 
 <style>
   form {
-    background: var(--bg);
+    margin-bottom: 16px;
     padding: 16px;
-    border-radius: 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
   }
   form .fields {
     margin-top: 0;
   }
-  ol {
+  .workflows-section .section-head .primary {
+    margin-left: 8px;
+  }
+  .flow-steps {
     display: flex;
-    gap: 8px;
-    list-style: none;
-    padding: 0;
+    align-items: center;
+    gap: 6px;
     flex-wrap: wrap;
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
   }
-  li:not(:first-child):before {
+  .flow-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .flow-steps li:not(:last-child)::after {
     content: '→';
-    margin-right: 8px;
-    color: var(--sub);
+    color: var(--faint);
   }
-  li code,
+  .flow-steps code,
   .number {
     display: inline-block;
-    padding: 5px 9px;
-    background: var(--bg);
-    border: 1px solid var(--border);
+    padding: 4px 8px;
+    border: 1px solid var(--line);
     border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 11.5px;
   }
-  .current code,
+  .flow-steps .current code,
   .number {
-    background: var(--soft);
+    border-color: var(--accent);
+    background: var(--accent-tint);
     color: var(--link);
-    border-color: var(--link);
   }
 </style>

@@ -1,6 +1,4 @@
 <script lang="ts">
-  import Send from '@lucide/svelte/icons/send'
-  import MessageCircle from '@lucide/svelte/icons/message-circle'
   import Lock from '@lucide/svelte/icons/lock'
   import type { Channels, Channel } from './api'
   let {
@@ -16,29 +14,29 @@
     {
       id: 'telegram',
       label: 'Telegram',
-      icon: Send,
+      switchLabel: 'Telegram',
       note: 'Private bot chat · Long polling',
       config: 'AMCP_TELEGRAM_TOKEN\nAMCP_TELEGRAM_OWNER',
     },
     {
       id: 'whatsapp',
-      label: 'WhatsApp',
-      icon: MessageCircle,
-      note: 'Business Platform · Signed webhook',
+      label: 'WhatsApp Business',
+      switchLabel: 'WhatsApp',
+      note: 'Signed webhook · Business Platform',
       config:
         'AMCP_WA_TOKEN\nAMCP_WA_PHONE_ID\nAMCP_WA_OWNER\nAMCP_WA_APP_SECRET\nAMCP_WA_VERIFY_TOKEN\nAMCP_WA_VERSION',
     },
     {
       id: 'webhook',
-      label: 'Webhook',
-      icon: Send,
-      note: 'Signed decisions · Dedicated listener',
+      label: 'Signed webhook',
+      switchLabel: 'Signed webhook',
+      note: 'Dedicated listener · Signed decisions',
       config: 'AMCP_WEBHOOK_URL\nAMCP_WEBHOOK_SECRET\nAMCP_WEBHOOK_PORT',
     },
     {
       id: 'ntfy',
       label: 'ntfy',
-      icon: MessageCircle,
+      switchLabel: 'ntfy',
       note: 'Notification only · Review locally',
       config: 'AMCP_NTFY_URL',
     },
@@ -56,58 +54,72 @@
 </script>
 
 <section>
-  <h2>Approval channels</h2>
-  <p>
-    New requests go to every enabled channel. The first decision wins. You can always review
-    requests here or in the CLI.
-  </p>
-  {#each providers as p}
-    <div class="row">
-      <div class="tile"><p.icon size={19} /></div>
-      <div class="grow">
-        <strong>{p.label}</strong>
-        <small>{p.note}</small>
-        {#if channels[p.id].configured}<small class="state">
-            {channels[p.id].enabled ? 'Enabled for new requests' : 'Off'}
-          </small>{/if}
-      </div>
-      {#if channels[p.id].configured}
-        <button
-          type="button"
-          class="switch"
-          role="switch"
-          aria-label={p.label}
-          aria-checked={channels[p.id].enabled}
-          disabled={busy}
-          onclick={() => toggle(p.id)}
-        >
-          <span></span>
-        </button>
-      {:else}
-        <span class="tag">Not configured</span>
-      {/if}
-    </div>
-    <details>
-      <summary>Set up {p.label}</summary>
-      <p>
-        Set these environment variables on the host, restart the gateway and enable the channel
-        here.
-      </p>
-      <pre>{p.config}</pre>
-      {#if p.id === 'telegram'}
-        <small>
-          Use a dedicated bot and your numeric user ID. Send the bot a private message before
-          enabling it.
-        </small>
-      {:else if p.id === 'whatsapp'}
-        <small>
-          Forward only /webhooks/whatsapp to the dedicated listener on port 8933 by default.
-          Interactive messages require an active customer service window.
-        </small>
-      {/if}
-    </details>
-  {/each}
-  {#if channels.owner_chat}<p>
+  <div class="channels-head">
+    <h2>Approval channels</h2>
+    <p>
+      Enabled channels receive the agent number, tool name and expiry. Eligible read requests may
+      include relative paths. Writes, memory edits and jobs stay locally reviewable.
+    </p>
+  </div>
+  <div class="ledger">
+    {#each providers as p}
+      <article class={['entry', { approved: channels[p.id].enabled }]}>
+        <div class="entry-head">
+          <strong>{p.label}</strong>
+          {#if channels[p.id].configured}
+            <span class={['tag', channels[p.id].enabled ? 'approved' : '']}>
+              {channels[p.id].enabled ? 'Enabled' : 'Off'}
+            </span>
+          {:else}
+            <span class="tag">Not configured</span>
+          {/if}
+          <span class="right">
+            {#if channels[p.id].configured}
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-label={p.switchLabel}
+                aria-checked={channels[p.id].enabled}
+                disabled={busy}
+                onclick={() => toggle(p.id)}
+              >
+                <span></span>
+              </button>
+            {:else}
+              <span class="muted-note">Set up below</span>
+            {/if}
+          </span>
+        </div>
+        <div class="entry-meta">
+          {p.note}
+          {#if channels[p.id].configured}
+            · {channels[p.id].enabled ? 'Enabled for new requests' : 'Off'}
+          {/if}
+        </div>
+        <details>
+          <summary>Set up {p.label}</summary>
+          <p>
+            Set these environment variables on the host, restart the gateway and enable the channel
+            here.
+          </p>
+          <pre>{p.config}</pre>
+          {#if p.id === 'telegram'}
+            <small>
+              Use a dedicated bot and your numeric user ID. Send the bot a private message before
+              enabling it.
+            </small>
+          {:else if p.id === 'whatsapp'}
+            <small>
+              Forward only /webhooks/whatsapp to the dedicated listener on port 8933 by default.
+              Interactive messages require an active customer service window.
+            </small>
+          {/if}
+        </details>
+      </article>
+    {/each}
+  </div>
+  {#if channels.owner_chat}<p class="owner-chat">
       Owner chat is on. Send /ask in your private Telegram or WhatsApp conversation. Chat shares the
       prompt with your selected model.
     </p>{/if}
@@ -115,40 +127,40 @@
     <Lock size={16} />
     <small>
       {channels.share_paths
-        ? 'Eligible read requests may include relative paths.'
-        : 'File paths stay local.'} For writes, memory and jobs set to Ask, review and approve locally.
-      Alerts omit file contents and tokens.
+        ? 'File paths are shared because path sharing is enabled.'
+        : 'File paths stay local unless path sharing is enabled.'} An agent can never approve its own
+      request.
     </small>
   </div>
 </section>
 
 <style>
-  .state {
-    color: var(--link);
-    font-weight: 600;
+  .channels-head {
+    margin-bottom: 14px;
   }
-  .tile {
-    display: grid;
-    place-items: center;
-    padding: 10px;
-    background: var(--soft);
-    color: var(--link);
-    border-radius: 10px;
+  .channels-head p {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    max-width: 74ch;
   }
   .switch {
-    border: 0;
+    border: 1px solid var(--line-strong);
     border-radius: 20px;
     width: 42px;
-    padding: 3px;
-    background: var(--sub);
+    min-height: 24px;
+    height: 24px;
+    padding: 2px;
+    background: var(--bg);
     justify-content: flex-start;
     flex-shrink: 0;
   }
   .switch:hover:not(:disabled) {
-    background: var(--sub);
+    background: var(--bg);
+    border-color: var(--faint);
   }
   .switch[aria-checked='true'] {
     background: var(--accent);
+    border-color: var(--accent);
     justify-content: flex-end;
   }
   .switch span {
@@ -157,30 +169,47 @@
     height: 18px;
     background: #fff;
   }
+  .muted-note {
+    color: var(--faint);
+    font-size: 12px;
+  }
+  .entry details {
+    margin-top: 10px;
+  }
+  .entry summary {
+    font-size: 12.5px;
+  }
+  .entry details p {
+    margin: 8px 0;
+    font-size: 12px;
+  }
+  .entry details pre {
+    margin: 8px 0;
+  }
+  .owner-chat {
+    font-size: 12.5px;
+    margin: 14px 0 0;
+  }
   .privacy {
     display: flex;
+    align-items: center;
     gap: 10px;
-    background: var(--bg);
+    background: var(--mint-tint);
     border-radius: 9px;
-    padding: 14px;
-    margin-top: 20px;
-    color: var(--sub);
+    padding: 13px 15px;
+    margin-top: 16px;
+    color: var(--mint-ink);
   }
-  summary {
-    cursor: pointer;
-    color: var(--link);
-    font-size: 13px;
-    padding-top: 8px;
-  }
-  details {
-    margin-left: 53px;
+  .privacy small {
+    color: inherit;
+    font-size: 12px;
   }
   @media (max-width: 580px) {
-    details {
-      margin-left: 0;
+    .entry-head {
+      flex-wrap: wrap;
     }
-    .tile {
-      display: none;
+    .entry-head .right {
+      margin-left: auto;
     }
   }
 </style>

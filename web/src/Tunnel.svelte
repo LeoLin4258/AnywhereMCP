@@ -53,12 +53,6 @@
       Bearer tokens.
     </p>
   {/if}
-  {#each tunnels as host}
-    <div class="row">
-      <code class="grow">{host}</code>
-      <button disabled={busy} onclick={() => save(host, 'remove')}>Forget URL</button>
-    </div>
-  {/each}
   {#if tunnels.length < limit}
     <form
       onsubmit={(e) => {
@@ -75,7 +69,7 @@
         />
       </label>
       <div class="actions">
-        <button disabled={busy || !url.trim()} class="primary">Save URL</button>
+        <button class="primary" disabled={busy || !url.trim()}>Save URL</button>
       </div>
     </form>
   {:else}

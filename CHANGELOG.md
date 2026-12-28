@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Port the Night Watch page layouts into the Svelte console: Connections with a
+  right-hand Add connection sheet and one-time token reveal, Approvals with
+  separate Queue and Channels tabs, Policies with Rules and Concurrency tabs
+  and three-way tool rules, Settings with desktop truth, saved Light/Dark/System
+  theme, connectors and virtual desktop, and Workflows with workflow and
+  registered job ledgers.
+- Move approval channel setup under the Approvals Channels tab and move
+  connectors and the virtual desktop under Settings.
+- Align the npm wrapper version with the 1.0.1 binary so the wrapper smoke job
+  finds the staged release checksum manifest, and read the expected version in
+  the upgrade test from `Cargo.toml`.
+
 ## 1.0.1 - 2026-12-28
 
 - Console refreshed with the approved Night Watch look: dark pine surfaces with

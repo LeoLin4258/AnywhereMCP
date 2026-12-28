@@ -51,7 +51,7 @@ class Console(unittest.TestCase):
     def test_emergency_lock(self):
         h = self.host
         h.issue("--no-lease")
-        self.click("Jobs")
+        self.click("Workflows")
         self.click("Kill switch")
         expect(self.page.get_by_text("Gateway locked", exact=True)).to_be_visible()
         self.assertTrue(h.owner()["locked"])
@@ -67,6 +67,7 @@ class Console(unittest.TestCase):
         p = self.page
         h = self.host
         self.click("Policies")
+        self.click("Concurrency")
         self.click("One agent")
         p.get_by_label("Tunnel hostnames", exact=False).select_option("2")
         self.click("Save limits")
@@ -115,7 +116,7 @@ class Console(unittest.TestCase):
         h.owner("policy", **policy)
         with self.page.expect_response(h.base + "/api/state"):
             self.click("Refresh")
-        self.click("Jobs")
+        self.click("Workflows")
         self.click("New workflow")
         self.page.get_by_label("Workflow name").fill("Release checks")
         self.click("smoke")
@@ -254,7 +255,7 @@ class Console(unittest.TestCase):
                 "Policies",
                 "Connections",
                 "Activity",
-                "Jobs",
+                "Workflows",
                 "Approvals",
             ):
                 self.click(page)

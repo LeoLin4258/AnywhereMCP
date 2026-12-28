@@ -13,7 +13,9 @@
   }
 </script>
 
-<div class="split"><code>{path}</code><button onclick={preview}>Compare versions</button></div>
+<div class="change-actions">
+  <button type="button" title={path} onclick={preview}>Compare versions</button>
+</div>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if comparison}
   <div class="pair">
@@ -29,15 +31,25 @@
 {/if}
 
 <style>
-  .split {
-    margin: 10px 0;
-    flex-wrap: wrap;
+  .change-actions {
+    margin: 10px 0 4px;
   }
   .pair {
     margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .pair > * {
+    min-width: 0;
   }
   pre {
     max-height: 420px;
     margin-top: 3px;
+  }
+  @media (max-width: 700px) {
+    .pair {
+      grid-template-columns: 1fr;
+    }
   }
 </style>
