@@ -7,8 +7,12 @@ while evaluating it. Do not expose the control API or dashboard through a tunnel
 
 - Keep the private state directory outside the shared tree. Protect it with
   OS permissions. It contains the owner key, SQLite database, pending request
-  arguments, activity and shared notes. Database contents are stored locally
-  in plaintext except for sealed native connector credentials. Use device encryption where appropriate.
+  arguments, activity and shared notes. On Unix the gateway creates the state
+  directory with mode 0700, writes `config.toml` and `admin.key` with mode
+  0600, and tightens those files plus `service.env` on startup. On Windows the
+  directory lives under the user profile and relies on its ACLs. Database
+  contents are stored locally in plaintext except for sealed native connector
+  credentials. Use device encryption where appropriate.
 - Give each client its own token. A token is sufficient to act as that
   connection. Anyone who can read the owner key or run arbitrary commands as
   the service account can administer the gateway.

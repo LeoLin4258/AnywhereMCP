@@ -24,6 +24,9 @@
   translation in `README.id.md`. Both link to the audit, competitor analysis,
   evaluation and deployment docs, and document only install paths that work
   today: the Linux x86-64 release installer and source builds.
+- On Unix, `init` writes the state directory as 0700 and `config.toml` and
+  `admin.key` as 0600. Startup tightens those modes and `service.env` on
+  existing state directories created by older builds.
 
 ## 1.0.0
 
