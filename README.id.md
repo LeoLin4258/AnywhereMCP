@@ -1,12 +1,8 @@
 <h1 align="center">AnywhereMCP</h1>
 
-<p align="center">
-  <img src="docs/logo-400.png" alt="Logo AnywhereMCP" width="150" height="150">
-</p>
+<p align="center"><img src="docs/logo-400.png" alt="Logo AnywhereMCP" width="150" height="150"></p>
 
-<p align="center">
-  <strong>Kode dari mana saja. Tetap pegang kendali.</strong>
-</p>
+<p align="center"><strong>Kode dari mana saja. Tetap pegang kendali.</strong></p>
 
 <p align="center">
   Gateway MCP self-hosted untuk asisten AI jarak jauh. Setiap klien mendapat token sendiri dengan cakupan terbatas, aturan tool menentukan apa yang boleh jalan langsung atau menunggu pemilik, dan checkout Anda tetap di host.
@@ -23,9 +19,7 @@
   <a href="README.md">English</a> | <strong>Bahasa Indonesia</strong>
 </p>
 
-<p align="center">
-  <img src="docs/overview.png" alt="Ringkasan konsol AnywhereMCP dengan permintaan tulis yang menunggu, pratinjau diff, run terbaru, fakta gateway, dan posture akses" width="100%">
-</p>
+<p align="center"><img src="docs/overview.png" alt="Ringkasan konsol AnywhereMCP dengan permintaan tulis yang menunggu, pratinjau diff, dan fakta gateway" width="100%"></p>
 
 ## Kenapa AnywhereMCP
 
@@ -38,9 +32,7 @@ Asisten jarak jauh berguna sampai ia butuh akses ke checkout Anda. Memberi agen 
 
 ## Bagaimana permintaan diputuskan
 
-<p align="center">
-  <img src="docs/decision-flow.svg" alt="Diagram alur: klien AI mengirim panggilan tool dengan token Bearer, gateway memeriksa token, cakupan, dan kebijakan, lalu mengizinkan tool workspace, meminta persetujuan pemilik, atau menolak panggilan, dan mencatat hasilnya di audit ledger" width="100%">
-</p>
+<p align="center"><img src="docs/decision-flow.svg" alt="Diagram alur: klien AI mengirim panggilan tool dengan token Bearer, gateway memeriksa token dan kebijakan, lalu mengizinkan, meminta persetujuan pemilik, atau menolak panggilan" width="100%"></p>
 
 Setiap panggilan membawa token agen. Gateway memeriksa masa berlaku token, cakupan koneksi, dan aturan tool sebelum apa pun berjalan. `Allow` jalan langsung, `Ask` menunggu satu keputusan pemilik, dan `Deny` berhenti sebelum ada efek samping. Keputusan yang sama terlihat di konsol, CLI, dan kanal persetujuan yang aktif.
 
@@ -115,9 +107,7 @@ Untuk klien stdio lokal, jalankan binary yang sama dengan argumen `stdio`, `AMCP
 
 Konsol lokal di `http://127.0.0.1:8932/` mencakup Connections, Approvals, Policies, Memory, Chat, Workflows, Models, Activity, dan Settings. **Pause access** memblokir panggilan baru dan menghapus persetujuan. **kill switch** mencabut semua token, membatalkan job terkelola, menghentikan desktop virtual, dan menonaktifkan jadwal, kanal, serta konektor native. Kuncinya bertahan setelah restart. Langkah pemulihan ada di [Akses dan persetujuan](docs/access.md#emergency-stop).
 
-<p align="center">
-  <img src="docs/approvals.png" alt="Antrean persetujuan di konsol lokal dengan permintaan tulis dan job yang menunggu, bukti diff, dan pengaturan kanal persetujuan" width="100%">
-</p>
+<p align="center"><img src="docs/approvals.png" alt="Antrean persetujuan di konsol lokal dengan permintaan tulis dan job yang menunggu, bukti diff, dan pengaturan kanal persetujuan" width="100%"></p>
 
 ### CLI
 
@@ -180,12 +170,7 @@ Build ini melayani satu pemilik dan satu checkout tepercaya. Gateway menerima pe
 
 <details>
 <summary>Diagram arsitektur: klien, gateway, dan host</summary>
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg">
-    <img src="docs/architecture-light.svg" alt="Diagram arsitektur: asisten berbasis web dan klien MCP lokal terhubung ke gateway AnywhereMCP, yang membuka workspace tepercaya, direktori state privat, dan layanan opsional di host." width="100%">
-  </picture>
-</p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg"><img src="docs/architecture-light.svg" alt="Diagram arsitektur: asisten berbasis web dan klien MCP lokal terhubung ke gateway AnywhereMCP, yang membuka workspace tepercaya, direktori state privat, dan layanan opsional di host." width="100%"></picture></p>
 </details>
 
 ## Dokumentasi

@@ -178,6 +178,7 @@ class Clients(unittest.TestCase):
             out = os.getenv("AMCP_SHOTS")
             if out:
                 tab.screenshot(path=str(Path(out) / "overview.png"), full_page=True)
+            click("Review request")
             click("Approve once")
             expect(
                 tab.get_by_text("Approved · Waiting for the agent to resume")
