@@ -87,6 +87,43 @@
   let revision = 0
   let pending = $derived(snapshot?.approvals.filter((x) => x.state === 'pending').length || 0)
   let changed = $derived(!!base && JSON.stringify(draft) !== base)
+  let pendingApprovals = $derived(
+    snapshot ? snapshot.approvals.filter((a) => a.state === 'pending') : [],
+  )
+  let firstApproval = $derived(pendingApprovals[0])
+  let runningCalls = $derived(
+    snapshot ? snapshot.concurrency.active.reduce((total, a) => total + a.running, 0) : 0,
+  )
+  let recentRuns = $derived(snapshot ? snapshot.history.runs.slice(0, 3) : [])
+  const ownerApi =
+    typeof location !== 'undefined' &&
+    /^https?:$/.test(location.protocol) &&
+    /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(location.host)
+      ? location.host
+      : 'Loopback only'
+  function minutesLeft(t: number) {
+    return `${Math.max(0, Math.ceil((t * 1000 - Date.now()) / 60000))} min left`
+  }
+  function approvalPath(a: { args: Record<string, string>; tool: string }) {
+    return a.args.path || a.args.job || a.tool
+  }
+  function approvalSummary(a: { args: Record<string, string>; tool: string }) {
+    if (a.tool === 'write_file') {
+      const size = (a.args.content || '').length
+      return `Writes ${size} bytes to ${a.args.path || 'a workspace file'}.`
+    }
+    if (a.tool === 'read_file') return `Reads ${a.args.path || 'a workspace file'}.`
+    if (a.tool === 'list_files') return `Lists ${a.args.path || 'the workspace root'}.`
+    if (a.tool === 'git_summary') return 'Reads the latest commits and status.'
+    if (a.tool === 'run_task') return `Runs registered job ${a.args.job || 'task'}.`
+    if (a.tool === 'memory_save') return 'Saves a shared note or handoff.'
+    return `Requests ${a.tool}.`
+  }
+  function runLabel(outcome: string) {
+    if (outcome === 'ok') return 'Completed'
+    if (outcome === 'failed') return 'Failed'
+    return 'Running'
+  }
   $effect(() => {
     document.documentElement.dataset.mode = dark ? 'dark' : 'light'
   })
@@ -276,19 +313,25 @@
     <aside>
       {@render brand()}
       <div class="instance">
-        <span class={['dot', { muted: offline || snapshot.policy.paused }]}></span>{offline
-          ? 'Offline'
-          : snapshot.locked
-            ? 'Emergency lock'
-            : snapshot.policy.paused
-              ? 'Access paused'
-              : 'Gateway running'}
+        <div class="workspace-name">
+          <span class={['dot', { muted: offline || snapshot.policy.paused }]}></span>
+          <strong>{snapshot.workspace}</strong>
+        </div>
+        <small>
+          {offline
+            ? 'Offline'
+            : snapshot.locked
+              ? 'Emergency lock'
+              : snapshot.policy.paused
+                ? 'Access paused'
+                : 'Gateway running · local only'}
+        </small>
       </div>
       <nav>
         {#each pages as item, index}
           {#if [0, 4, 7].includes(index)}
             <span class="group">
-              {index === 0 ? 'Gateway' : index === 4 ? 'Workspace' : 'System'}
+              {index === 0 ? 'Gateway' : index === 4 ? 'Workspace' : 'Automate'}
             </span>
           {/if}
           <button
@@ -347,14 +390,29 @@
           </section>
         {/if}
         <div class="heading">
-          <h1>{page}</h1>
+          <div class="title-block">
+            <h1>{page}</h1>
+            {#if page === 'Overview'}
+              <p class="page-sub">
+                {pending === 0
+                  ? 'No requests need your decision.'
+                  : `${pending} ${pending === 1 ? 'request needs' : 'requests need'} your decision.`}
+                {snapshot.agents.length}
+                {snapshot.agents.length === 1 ? 'connection is' : 'connections are'} active.
+              </p>
+            {/if}
+          </div>
           {#if page === 'Overview'}
             <button disabled={busy || snapshot.locked} onclick={pause}>
               {#if snapshot.policy.paused}<Play size={15} /> Resume{:else}<Pause size={15} /> Pause access{/if}
             </button>
           {/if}
           {#if ['Overview', 'Connections'].includes(page) && !issuing && !issued}
-            <button class="primary" disabled={snapshot.policy.paused} onclick={newConnection}>
+            <button
+              class={page === 'Connections' ? 'primary' : ''}
+              disabled={snapshot.policy.paused}
+              onclick={newConnection}
+            >
               <Plus size={17} /> Add connection
             </button>
           {/if}
@@ -374,31 +432,194 @@
             New tool calls are paused. Resume access from Overview.
           </p>{/if}
         {#if page === 'Overview'}
-          <section class="gateway">
-            <div class="gateway-main">
-              <span class="group">Streamable HTTP</span>
-              <h2>MCP endpoint</h2>
-              <div class="endpoint">
-                <code>{snapshot.endpoint}</code>
-                <button
-                  class="icon"
-                  aria-label="Copy endpoint"
-                  onclick={() => copy(snapshot!.endpoint)}
-                >
-                  <Copy size={16} />
-                </button>
+          <div class="ov-grid">
+            <div>
+              <div class="ov-head">
+                <h2>Decision queue</h2>
+                <div class="right">
+                  <span class="tag pending">{pending} pending</span>
+                  <button class="ov-link" onclick={() => navigate('Approvals')}>
+                    All approvals<ChevronRight size={13} />
+                  </button>
+                </div>
               </div>
-              <small>Use an agent token as the Bearer credential in your MCP client.</small>
+              <div class="ov-dq">
+                {#if firstApproval}
+                  <article class="ov-row pending">
+                    <div class="ov-entry-head">
+                      <strong>{firstApproval.tool}</strong>
+                      <span class="path">{approvalPath(firstApproval)}</span>
+                      <span class="when">{minutesLeft(firstApproval.expires)}</span>
+                    </div>
+                    <div class="ov-meta">
+                      {firstApproval.name} #{firstApproval.agent}<span class="sep">·</span>{firstApproval.id}
+                    </div>
+                    <p class="ov-ask">{approvalSummary(firstApproval)}</p>
+                    {#if firstApproval.tool === 'write_file' && firstApproval.args.content}
+                      <div class="ov-diff" aria-label="Proposed change">
+                        {#each String(firstApproval.args.content).split('\n').slice(0, 6) as line}
+                          <div class="add">+ {line}</div>
+                        {/each}
+                      </div>
+                    {:else}
+                      <div class="ov-diff" aria-label="Request arguments">
+                        <div class="ctx">{JSON.stringify(firstApproval.args, null, 2).split('\n').slice(0, 7).join('\n')}</div>
+                      </div>
+                    {/if}
+                    <div class="ov-actions">
+                      <button class="primary" onclick={() => navigate('Approvals')}>
+                        Review request
+                      </button>
+                      <button
+                        disabled={busy}
+                        onclick={() => action('reject', { id: firstApproval.id }, 'Request rejected.')}
+                      >
+                        Reject
+                      </button>
+                      <span class="hint">Expires {timestamp(firstApproval.expires)}</span>
+                    </div>
+                  </article>
+                  {#each pendingApprovals.slice(1, 4) as item (item.id)}
+                    <article class="ov-row compact">
+                      <div class="body">
+                        <div class="title">
+                          <span class="ov-state-dot" style="color: var(--attention)"></span>
+                          {item.tool} · {approvalPath(item)}
+                        </div>
+                        <div class="meta">
+                          {item.name} #{item.agent} · {approvalSummary(item)}
+                        </div>
+                      </div>
+                      <button onclick={() => navigate('Approvals')}>Review</button>
+                    </article>
+                  {/each}
+                {:else}
+                  <div class="empty">
+                    <span class="badge"><ShieldCheck size={21} /></span>
+                    <div>
+                      <strong>Nothing to review</strong>
+                      <small>Requests that need your approval will appear here.</small>
+                    </div>
+                  </div>
+                {/if}
+              </div>
+
+              <div class="ov-head" style="margin-top: 24px">
+                <h2>Recently resolved</h2>
+                <div class="right">
+                  <button class="ov-link" onclick={() => navigate('Activity')}>
+                    Activity<ChevronRight size={13} />
+                  </button>
+                </div>
+              </div>
+              <div class="ov-resolved">
+                {#each recentRuns as run (run.id)}
+                  <div class="ov-res-row">
+                    <div>
+                      <div class="name">{run.tool}</div>
+                      <div class="sub">
+                        {run.actor} · {run.ms != null ? `${run.ms} ms` : 'In progress'}
+                      </div>
+                    </div>
+                    <span
+                      class={[
+                        'state',
+                        run.outcome === 'ok'
+                          ? 'mint'
+                          : run.outcome === 'failed'
+                            ? 'danger'
+                            : 'muted',
+                      ]}
+                    >
+                      {#if run.outcome === 'ok'}<Check size={13} />{/if}{runLabel(run.outcome)}
+                    </span>
+                    <span class="time">{timestamp(run.at)}</span>
+                  </div>
+                {:else}
+                  <div class="ov-res-row">
+                    <div>
+                      <div class="name">No recorded runs yet</div>
+                      <div class="sub">Tool calls appear here after they resolve.</div>
+                    </div>
+                  </div>
+                {/each}
+              </div>
             </div>
-            <div class="schematic"><GatewayArt /></div>
-            <div class="metrics">
-              {#each [{ page: 'Connections', name: 'Active tokens', value: snapshot.agents.length }, { page: 'Approvals', name: 'Awaiting review', value: pending }, { page: 'Memory', name: 'Memory entries', value: snapshot.ai.total }] as item}
-                <button onclick={() => navigate(item.page)}>
-                  <strong>{item.value}</strong>{item.name}<ChevronRight size={15} />
-                </button>
-              {/each}
+
+            <div class="ov-side">
+              <section class="panel">
+                <div class="ov-panel-title">
+                  <Monitor size={16} />MCP endpoint<span class="right tag">Local</span>
+                </div>
+                <div class="ov-endpoint">
+                  <code>{snapshot.local_endpoint}</code>
+                  <button
+                    class="ov-copy"
+                    aria-label="Copy endpoint"
+                    onclick={() => copy(snapshot!.local_endpoint)}
+                  >
+                    <Copy size={14} />
+                  </button>
+                </div>
+                <p class="ov-help">
+                  Send an agent token as a Bearer token. The owner API stays on loopback.
+                </p>
+              </section>
+
+              <section class="panel">
+                <div class="ov-panel-title"><Activity size={16} />Gateway</div>
+                <div class="ov-kv">
+                  <div class="kv-row">
+                    <span class="k">Status</span>
+                    <span class={['v', 'good', { muted: offline }]}>
+                      <span class="ov-state-dot"></span>{offline ? 'Offline' : 'Running'}
+                    </span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="k">Workspace</span>
+                    <span class="v mono">{snapshot.workspace}</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="k">Owner API</span>
+                    <span class="v mono">{ownerApi}</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="k">MCP listener</span>
+                    <span class="v mono">{snapshot.local_endpoint.replace(/^https?:\/\//, '')}</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="k">Version</span>
+                    <span class="v mono">v{snapshot.version}</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="ov-panel-title"><ShieldCheck size={16} />Access posture</div>
+                <div class="ov-kv">
+                  <div class="kv-row">
+                    <span class="k">Connections</span>
+                    <span class="v">{snapshot.agents.length} active</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="k">Calls in flight</span>
+                    <span class="v">{runningCalls} of {snapshot.concurrency.limits.calls}</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="k">New tokens</span>
+                    <span class="v">{snapshot.policy.readonly ? 'Read only' : 'Follow tool rules'}</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="k">Approval window</span>
+                    <span class="v">{snapshot.policy.approval_minutes} min</span>
+                  </div>
+                </div>
+                <p class="ov-note">
+                  Kill switch revokes every token, clears pending requests and stops running jobs.
+                </p>
+              </section>
             </div>
-          </section>
+          </div>
         {/if}
         {#if page === 'Connections'}
           <section>
@@ -567,8 +788,8 @@
           </section>
         {/if}
 
-        <div class={{ overview: page === 'Overview' }}>
-          {#if ['Overview', 'Approvals'].includes(page)}
+        <div>
+          {#if page === 'Approvals'}
             <section>
               <div class="split">
                 <h2>Approval queue</h2>
@@ -761,15 +982,12 @@
           {#if page === 'Activity'}
             <History history={snapshot.history} events={snapshot.events} {busy} {action} />
           {/if}
-          {#if ['Overview', 'Activity'].includes(page)}
+          {#if page === 'Activity'}
             <section>
               <div class="split">
-                <h2>{page === 'Overview' ? 'Recent activity' : 'Last 100 events'}</h2>
-                {#if page === 'Overview'}<button class="link" onclick={() => navigate('Activity')}>
-                    View all <ChevronRight size={14} />
-                  </button>{/if}
+                <h2>Last 100 events</h2>
               </div>
-              {#each snapshot.events.slice(0, page === 'Overview' ? 5 : 100) as event}
+              {#each snapshot.events.slice(0, 100) as event}
                 <div class="row">
                   <span
                     class={[

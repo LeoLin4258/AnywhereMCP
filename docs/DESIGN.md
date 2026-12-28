@@ -13,8 +13,10 @@ it in a browser to switch pages, toggle the theme, and open the Add connection
 sheet. It opens in Night Watch dark and includes the light theme. Static
 captures for GitHub review live in `docs/design/shots/`. The HTML is a design
 file, not production code. The Svelte console in `web/` now carries the Night
-Watch tokens, Geist Mono, brand mark and System-first theme; the full layout
-port follows the approved frames in D1 before D2 removes the browser console.
+Watch tokens, Geist Mono, brand mark, System-first theme and the Night Watch
+Overview layout (decision queue, recently resolved runs, endpoint, gateway and
+access posture). The remaining pages stay data-driven on the same tokens until
+their full layout port; D2 removes the browser console after D1 is complete.
 
 ## What came from where
 
