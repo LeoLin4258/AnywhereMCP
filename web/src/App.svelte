@@ -41,7 +41,7 @@
   import Sun from '@lucide/svelte/icons/sun'
   import X from '@lucide/svelte/icons/x'
   import Terminal from '@lucide/svelte/icons/terminal'
-  import { request, timestamp, type Snapshot, type Policy } from './api'
+  import { desktopStatus, isDesktop, request, timestamp, type Snapshot, type Policy } from './api'
   const pages = [
     { label: 'Overview', icon: LayoutDashboard },
     { label: 'Connections', icon: Monitor },
@@ -58,7 +58,9 @@
     message = $state(''),
     error = $state(''),
     busy = $state(false),
-    offline = $state(false)
+    offline = $state(false),
+    desktop = $state(false),
+    desktopHome = $state('')
   let snapshot: Snapshot | undefined = $state(),
     draft = $state<Policy>({
       rules: {},
@@ -117,10 +119,23 @@
       error = (e as Error).message
     }
   }
+  async function desktopSignIn() {
+    error = ''
+    const status = await desktopStatus()
+    desktop = true
+    desktopHome = status.home || ''
+    if (status.ready) {
+      key = 'desktop'
+      await refresh()
+    } else {
+      error = status.error || 'The owner console could not read the state directory.'
+    }
+  }
   onMount(() => {
     const timer = setInterval(() => {
       if (snapshot && !busy && !document.hidden) void refresh()
     }, 4000)
+    if (isDesktop()) void desktopSignIn()
     return () => clearInterval(timer)
   })
   function newConnection() {
@@ -221,26 +236,35 @@
         <code>admin.key</code> file in the private state directory (default
         <code>~/.anywheremcp</code>) created by <code>init</code> and copy its single line.
       </p>
-      <div class="endpoint"><Terminal size={16} /><code>anywheremcp admin-key</code></div>
-      <form
-        onsubmit={preventDefault(() => {
-          error = ''
-          void refresh()
-        })}
-      >
-        <label>
-          Owner key<input
-            required
-            type="password"
-            autocomplete="off"
-            bind:value={key}
-            placeholder="Paste the 64-character key"
-          />
-        </label>
+      {#if desktop}
+        <div class="endpoint"><Terminal size={16} /><code>{desktopHome ? desktopHome + '/admin.key' : '~/.anywheremcp/admin.key'}</code></div>
         {#if error}<p role="alert">{error}</p>{/if}
-        <button class="primary" type="submit">Open dashboard <ChevronRight size={17} /></button>
-      </form>
-      <small>Local sign-in · The key stays in this tab until you reload.</small>
+        <button class="primary" type="button" onclick={() => void desktopSignIn()}>
+          Retry <ChevronRight size={17} />
+        </button>
+        <small>Desktop sign-in reads admin.key privately. The key never enters this window.</small>
+      {:else}
+        <div class="endpoint"><Terminal size={16} /><code>anywheremcp admin-key</code></div>
+        <form
+          onsubmit={preventDefault(() => {
+            error = ''
+            void refresh()
+          })}
+        >
+          <label>
+            Owner key<input
+              required
+              type="password"
+              autocomplete="off"
+              bind:value={key}
+              placeholder="Paste the 64-character key"
+            />
+          </label>
+          {#if error}<p role="alert">{error}</p>{/if}
+          <button class="primary" type="submit">Open dashboard <ChevronRight size={17} /></button>
+        </form>
+        <small>Local sign-in · The key stays in this tab until you reload.</small>
+      {/if}
     </div>
   </main>
 {:else}

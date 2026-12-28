@@ -1,4 +1,6 @@
 /target/
+/desktop/src-tauri/target/
+/desktop/src-tauri/gen/
 /web/node_modules/
 /web/dist/
 /.state/

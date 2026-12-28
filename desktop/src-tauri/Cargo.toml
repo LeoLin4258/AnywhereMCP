@@ -1,0 +1,20 @@
+[package]
+name = "anywheremcp-desktop"
+version = "2.0.0-beta.1"
+edition = "2024"
+license = "MIT"
+description = "Desktop owner console for AnywhereMCP"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+anyhow = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+toml = "0.9"
+
+[workspace]

@@ -81,7 +81,51 @@ export type Snapshot = {
     }
   >
 }
+type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>
+type TauriGlobal = {
+  __TAURI__?: { core?: { invoke?: Invoke } }
+  __TAURI_INTERNALS__?: { invoke?: Invoke }
+}
+
+function tauriInvoke(): Invoke | null {
+  if (typeof window === 'undefined') return null
+  const scope = window as unknown as TauriGlobal
+  return scope.__TAURI__?.core?.invoke ?? scope.__TAURI_INTERNALS__?.invoke ?? null
+}
+
+export function isDesktop(): boolean {
+  return tauriInvoke() !== null
+}
+
+export type DesktopStatus = {
+  ready: boolean
+  error?: string | null
+  home?: string
+  admin_port?: number
+  mcp_port?: number
+  gateway_running?: boolean
+}
+
+export async function desktopStatus(): Promise<DesktopStatus> {
+  const invoke = tauriInvoke()
+  if (!invoke) return { ready: false }
+  try {
+    return (await invoke('desktop_status')) as DesktopStatus
+  } catch (e) {
+    return { ready: false, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
 export async function request<T>(key: string, op: string, args: unknown = {}): Promise<T> {
+  const invoke = tauriInvoke()
+  if (invoke) {
+    try {
+      return (await invoke('owner_request', { op, args })) as T
+    } catch (e) {
+      const message = typeof e === 'string' ? e : e instanceof Error ? e.message : 'Request failed'
+      throw new Error(message || 'Request failed')
+    }
+  }
   const response = await fetch('/api/' + op, {
     method: 'POST',
     body: JSON.stringify(args),
