@@ -27,7 +27,9 @@ const vendor = path.join(__dirname, 'vendor');
 const target = path.join(vendor, process.platform === 'win32' ? 'anywheremcp.exe' : 'anywheremcp');
 
 async function main() {
-  const sums = await (await fetch(`${base}/AnywhereMCP-${version}-SHA256SUMS.txt`)).text();
+  const sumsReply = await fetch(`${base}/AnywhereMCP-${version}-SHA256SUMS.txt`);
+  if (!sumsReply.ok) throw new Error(`checksum manifest download failed: HTTP ${sumsReply.status}`);
+  const sums = await sumsReply.text();
   const line = sums.split(/\r?\n/).find((l) => l.endsWith('  ' + asset));
   if (!line) throw new Error('asset missing from SHA256SUMS');
   const reply = await fetch(`${base}/${asset}`);
