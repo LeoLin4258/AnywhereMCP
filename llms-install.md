@@ -94,7 +94,7 @@ Add this server to `cline_mcp_settings.json` (in the Cline panel: MCP Servers ->
 }
 ```
 
-Set `"type": "streamableHttp"` explicitly; without it Cline falls back to legacy SSE. Keep `autoApprove` empty so the user reviews sensitive calls.
+Set `"type": "streamableHttp"` explicitly; without it Cline falls back to legacy SSE. Keep `autoApprove` empty so the user reviews sensitive calls. Cline 3.x also accepts the nested shape that `cline mcp add` writes, with the transport details under `"transport": { "type": "streamableHttp", "url": "...", "headers": { ... } }`. Either shape works.
 
 Equivalent command when the Cline CLI is installed:
 
