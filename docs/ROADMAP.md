@@ -34,6 +34,8 @@ The console runs in a browser and asks for the owner key. The desktop app wraps 
 
 Tests: a unit test for key loading, a 3-OS CI build with launch smoke, and a tray test that replaces `tests/tray.py`. Evaluation: app startup time and idle RAM next to the browser console. Done when install, start and sign-in work without typing a key on Windows, macOS and Linux.
 
+Foundation landed on 2026-12-28 in `1df93fd`: `desktop/src-tauri` has the Tauri v2 shell, Rust owner-key loader, `owner_request` bridge, tray menu, gateway attach/spawn and `--desktop-check`; `desktop/README.md` records the boundaries. Desktop run `52305365133` passed fmt, clippy, build and smoke on Linux and Windows; macOS was cancelled while queued and is retrying. The UI still wraps the existing Svelte console, so the Figma frame port, open-window launch smoke, tray test and D2 removal remain open.
+
 ### D2: Remove the browser console, PWA and Python tray, issue #2
 
 Approved on 2026-12-26. Stop serving `web/dist` over HTTP, remove the PWA manifest and the Python tray, and keep the owner API on loopback for the CLI and the desktop app. `--no-dashboard` stays as a no-op alias so existing scripts keep working. The Svelte UI moves into the desktop frontend rather than being rewritten.
@@ -73,6 +75,8 @@ Draft ready on 2026-12-28: `docs/DESIGN.md` holds the tokens, the decision-ledge
 ### D9: CI desktop builds and smoke jobs, issue #9
 
 A Tauri build job on windows, macos and ubuntu with signed artifact upload. Installer and npm wrapper smoke jobs already run in Checks. The existing 5-OS Checks matrix stays as it is. Done when desktop artifacts are downloadable for all three OSes and every smoke job is green.
+
+Initial `.github/workflows/desktop.yml` landed in `1df93fd`: fmt, clippy, release build, headless `--desktop-check` smoke and artifact upload for Linux, Windows and macOS. Linux and Windows passed; signing, open-window launch smoke and the macOS retry are still open.
 
 ### D10: Desktop security review, issue #10
 
