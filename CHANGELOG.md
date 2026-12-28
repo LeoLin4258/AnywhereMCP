@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Console refreshed with the approved Night Watch look: dark pine surfaces with
+  a light theme, orange primary actions, mint approved/live status, amber
+  pending status, Geist Mono for data, and an Overview built around the
+  decision queue. The theme follows the system setting by default.
+- README and README.id.md now use the Night Watch logo, rounded badge row,
+  feature and limits tables, a decision-flow SVG, and captures of the refreshed
+  console.
 - Windows jobs now run inside a Job Object, so their grandchildren are killed
   on timeout and emergency stop just like the Unix process group.
 - `write_file` re-checks the expected revision from a fresh handle immediately
