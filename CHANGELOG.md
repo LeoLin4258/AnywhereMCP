@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 - 2026-12-28
 
 - Console refreshed with the approved Night Watch look: dark pine surfaces with
   a light theme, orange primary actions, mint approved/live status, amber
