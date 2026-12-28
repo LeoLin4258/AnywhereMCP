@@ -33,10 +33,12 @@ and a hard SIGKILL every 17 cycles, asserting the approval/run caps and a
 512 MiB RSS ceiling, and reporting an RSS trend slope for leak review (the
 slope is reported, not asserted).
 
-- **CI soak**: `.github/workflows/soak.yml`, manual dispatch, default 360
-  minutes — the GitHub Actions job ceiling. Results are uploaded as the
-  `soak-report` artifact and, once reviewed, summarised in
-  `docs/EVALUATION.md` with the run link.
+- **CI soak**: `.github/workflows/soak.yml`, manual dispatch, default 350
+  minutes inside the 360 minute GitHub Actions job ceiling. The job starts
+  before the script, so the remaining minutes cover checkout, build and
+  artifact upload; inputs above 355 are rejected before the run starts.
+  Results are uploaded as the `soak-report` artifact and, once reviewed,
+  summarised in `docs/EVALUATION.md` with the run link.
 - **24 h soak**: the same script on a self-hosted machine; GitHub-hosted jobs
   cannot run 24 h. Procedure:
 

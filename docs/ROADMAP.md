@@ -96,7 +96,7 @@ Today remote access needs Tailscale, Cloudflare Tunnel or an operator proxy. v2.
 
 Only the MCP listener is tunneled. The owner API stays on loopback. Agent Bearer auth, the hostname allowlist and TLS stay in place; pairing token replay protection, audit events and a kill switch cut are added. Third-party tunnels remain optional. The item gets its own security review, a two-process NAT simulation test, reconnect and kill-switch tests, and a tunnel overhead evaluation against a direct connection.
 
-Also planned for v2.1.0: the 6 hour CI soak plus the 24 hour self-host procedure and evaluation publication.
+Also planned for v2.1.0: the CI soak at 350 minutes inside the 360 minute job ceiling, plus the 24 hour self-host procedure and evaluation publication.
 
 ## P0: Security and reliability
 
@@ -121,4 +121,4 @@ P3, agent platform (positioning-gated): visual workflow builder, event-driven jo
 
 P0.4 comes before P1 because of schema changes. P0.1 and P0.2 back the reliability report claims. The evaluation suite measures the P0 fixes. In v2.0.0, D8 gates D1 UI work, D2 lands with D1, D5 gates the npm badge row in D6, D12 precedes published evaluation numbers, D10 sign-off precedes the beta, and D9 proves D1, D4 and D5 on each OS.
 
-Every increment needs fmt, clippy and tests green on the 5-OS matrix, a regression test for each fix, updated docs, and raw evaluation data only from real runs. v2.0.0 adds the desktop 3-OS build and launch smoke, installer and npm smoke, and the D10 sign-off before v2.0.0-beta.1. Release readiness is assessed in `docs/EVALUATION.md` and `docs/RELIABILITY.md` after the 6 hour CI soak; the 24 hour soak stays a documented self-host procedure.
+Every increment needs fmt, clippy and tests green on the 5-OS matrix, a regression test for each fix, updated docs, and raw evaluation data only from real runs. v2.0.0 adds the desktop 3-OS build and launch smoke, installer and npm smoke, and the D10 sign-off before v2.0.0-beta.1. Release readiness is assessed in `docs/EVALUATION.md` and `docs/RELIABILITY.md` after the CI soak; the 24 hour soak stays a documented self-host procedure.

@@ -1,6 +1,7 @@
 """Long-running reliability soak. Disposable state and synthetic data only.
 
-Duration: $AMCP_SOAK_MINUTES (default 360 = the GitHub Actions job ceiling).
+Duration: $AMCP_SOAK_MINUTES (default 350; leaves room for setup and artifact
+upload inside the 360 minute GitHub Actions job ceiling).
 Cycles mix MCP reads/writes/memory/approvals with periodic restarts and one
 hard kill per 17 cycles to exercise crash recovery. Reports RSS trend for leak
 review; a hard RSS ceiling and the approval/run caps are asserted. The 24 h
@@ -31,7 +32,7 @@ def rss_kib(pid):
 
 class Soak(unittest.TestCase):
     def test_soak(self):
-        minutes = float(os.environ.get("AMCP_SOAK_MINUTES", "360"))
+        minutes = float(os.environ.get("AMCP_SOAK_MINUTES", "350"))
         deadline = time.monotonic() + minutes * 60
         h = integration.Gateway()
         self.addCleanup(h.doCleanups)
