@@ -37,7 +37,7 @@ class Soak(unittest.TestCase):
         self.addCleanup(h.doCleanups)
         h.setUp()
         (h.workspace / "soak.txt").write_text("soak baseline")
-        token = h.issue("--no-lease")["token"]
+        token = h.issue("--write", "--no-lease")["token"]
         policy = h.owner()["policy"]
         for tool in ("list_files", "read_file", "write_file", "memory_save"):
             policy["rules"][tool] = "allow"
