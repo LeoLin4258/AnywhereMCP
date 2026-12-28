@@ -96,7 +96,7 @@ Today remote access needs Tailscale, Cloudflare Tunnel or an operator proxy. v2.
 
 Only the MCP listener is tunneled. The owner API stays on loopback. Agent Bearer auth, the hostname allowlist and TLS stay in place; pairing token replay protection, audit events and a kill switch cut are added. Third-party tunnels remain optional. The item gets its own security review, a two-process NAT simulation test, reconnect and kill-switch tests, and a tunnel overhead evaluation against a direct connection.
 
-Also planned for v2.1.0: the CI soak at 350 minutes inside the 360 minute job ceiling, plus the 24 hour self-host procedure and evaluation publication.
+Also planned for v2.1.0: the 24 hour self-host soak procedure and evaluation publication. The 350 minute CI soak completed on 2026-12-28 in run `52243092379` (see `docs/EVALUATION.md`).
 
 ## P0: Security and reliability
 
