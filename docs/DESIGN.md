@@ -5,7 +5,9 @@ wireframe pass for D8 (issue #8). It does not replace the frozen owner API
 contract in `docs/OWNER-API.md`. Desktop UI work in D1 starts only after the
 pages here are approved.
 
-The review artifact is [`docs/design/console.html`](design/console.html). Open
+The editable Figma file is [AnywhereMCP Desktop Console](https://www.figma.com/design/uOsgTxoDulRnYte71utC2k), created 2026-12-28. The Foundations page holds the light and dark tokens, typography, controls, ledger states and screen index. The Screens page holds the 13 frames laid out in a two-column review grid, including the dark approvals view, the channels tab and the Add connection drawer. Frames are 1440 px wide; long pages extend past 900 px so the full content can be edited, while the desktop viewport stays 1440 x 900 with native window chrome. Review and refinement happen in that file; implementation waits for owner approval.
+
+The HTML review artifact is [`docs/design/console.html`](design/console.html). Open
 it in a browser to switch pages, toggle the theme, and open the Add connection
 sheet. Static captures for GitHub review live in `docs/design/shots/`. The HTML
 is a design file, not production code; the Svelte console in `web/` stays as it

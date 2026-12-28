@@ -1,0 +1,67 @@
+{
+  "generated_at": "2026-12-28T11:54:08Z",
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "cpu_count": 4,
+  "upstream": "tests/echo_server.py in the eval-upstream container (identical Streamable HTTP upstream for every product)",
+  "transport": "Streamable HTTP",
+  "trials": 3,
+  "fairness": "Competitors proxy the identical upstream; the echo tool is resolved from each gateway's tools/list because Bifrost prefixes client names (eval-echo). AnywhereMCP's own overhead is measured separately in evaluation.py with native workspace tools; cross-product figures are indicative until an adapter exposes the same upstream through AnywhereMCP.",
+  "memory_sampling": "idle_rss_kib and post_trial_rss_kib are Docker stats --no-stream readings, not peak values",
+  "products": {
+    "docker-mcp-gateway": {
+      "product": "docker-mcp-gateway",
+      "trials": [],
+      "image": "docker/mcp-gateway@sha256:bae58d801fd4b73f6ad91e609b8ce5ec8868713825f33a2bb20a98f956d0bd46",
+      "idle_rss_kib": 9644,
+      "status": "blocked",
+      "reason": "concurrent tools/list failed: ReadTimeout('timed out'); logs:  Scanning tool call response for secrets...\n  > No secret found in response.\n  - Scanning tool call arguments for secrets...\n  > No secret found in arguments.\n  - Calling tool echo with arguments: object with 1 field(s)\n  > Calling tool echo took: 2.372652ms\n  - Scanning tool call response for secrets...\n  > No secret found in response.\n  - Scanning tool call arguments for secrets...\n  > No secret found in arguments.\n  - Calling tool echo with arguments: object with 1 field(s)\n  > Calling tool echo took: 2.444436ms\n  - Scanning tool call response for secrets...\n  > No secret found in response."
+    },
+    "bifrost": {
+      "product": "bifrost",
+      "trials": [
+        {
+          "initialize_ms": 2.069,
+          "tool_call": {
+            "p50_ms": 8.889,
+            "p95_ms": 9.71,
+            "max_ms": 17.03
+          },
+          "tools_list_rps": 901.9,
+          "tools_list_non200": 0,
+          "post_trial_rss_kib": 217805
+        },
+        {
+          "initialize_ms": 1.817,
+          "tool_call": {
+            "p50_ms": 8.797,
+            "p95_ms": 9.511,
+            "max_ms": 9.928
+          },
+          "tools_list_rps": 926.9,
+          "tools_list_non200": 0,
+          "post_trial_rss_kib": 217702
+        },
+        {
+          "initialize_ms": 1.724,
+          "tool_call": {
+            "p50_ms": 8.73,
+            "p95_ms": 9.185,
+            "max_ms": 9.835
+          },
+          "tools_list_rps": 943.0,
+          "tools_list_non200": 0,
+          "post_trial_rss_kib": 217907
+        }
+      ],
+      "image": "maximhq/bifrost@sha256:1d0a243bf1d1c3e52c4673e0b8a0fca937774c3172e46023d1b5865cde76352e",
+      "idle_rss_kib": 219648,
+      "status": "measured"
+    },
+    "obot": {
+      "product": "obot",
+      "trials": [],
+      "status": "blocked",
+      "reason": "Obot requires IdP/local-provider setup plus vMCP and server registration through its API before an MCP endpoint exists; automated configuration is not implemented here. Procedure: docs.obot.ai/v0.30.0 installation + mcp-gateway connect-clients, then point the same client at /mcp-connect/{id}."
+    }
+  }
+}

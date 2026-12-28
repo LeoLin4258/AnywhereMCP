@@ -68,7 +68,7 @@ Status on 2026-12-28: `README.md` and `README.id.md` carry the new structure wit
 
 Runs after the feature scope is locked and before D1 UI work. Audit assets from the private `farrashaykar/konten` repo, sanitize anything that will be public, then produce the design system and wireframes for Connections, Approvals, Policies, Memory, Chat, Workflows, Models, Activity and Settings. Review in Figma and get approval before implementation.
 
-Draft ready on 2026-12-28: `docs/DESIGN.md` holds the tokens, the decision-ledger signature, page notes and open questions, and `docs/design/console.html` plus `docs/design/shots/` hold the reviewable screens. No private asset was copied. Direction and page details wait for owner approval before D1 UI work.
+Draft ready on 2026-12-28: `docs/DESIGN.md` holds the tokens, the decision-ledger signature, page notes and open questions. `docs/design/console.html` plus `docs/design/shots/` hold the reviewable screens, and the editable Figma file [AnywhereMCP Desktop Console](https://www.figma.com/design/uOsgTxoDulRnYte71utC2k) has a Foundations page and a Screens page with 13 frames for owner review. No private asset was copied. Direction and page details wait for owner approval before D1 UI work.
 
 ### D9: CI desktop builds and smoke jobs, issue #9
 
@@ -82,7 +82,7 @@ A draft checklist was added to `SECURITY.md` on 2026-12-28. It is explicitly not
 
 ### D11: Competitive evaluation, issue #11 (done in `6030d1c`)
 
-The competitive job runs Docker MCP Gateway, Bifrost and Obot against one HTTP upstream container. Bifrost finished three trials and is measured (latest run: echo p50 5.25 to 5.62 ms, tools/list 1,530 to 1,586 requests/s). Docker MCP Gateway connects and answers tool calls but the concurrent tools/list step times out, and Obot needs IdP setup plus vMCP and server registration. `docs/EVALUATION.md` lists the numbers, the blocked reasons and the procedures, and the raw JSON sits in `docs/evaluation/`.
+The competitive job runs Docker MCP Gateway, Bifrost and Obot against one HTTP upstream container. Bifrost is pinned to `maximhq/bifrost:v2.9.2`, finished three trials and is measured; `docs/EVALUATION.md` records the latest numbers and how far Bifrost results vary between runner dispatches. Docker MCP Gateway connects and answers tool calls but the concurrent tools/list step times out, and Obot needs IdP setup plus vMCP and server registration. `docs/EVALUATION.md` lists the numbers, the blocked reasons and the procedures, and the raw JSON sits in `docs/evaluation/`.
 
 ### D12: Evaluation terminology and methodology, issue #12 (done in `0928b9c`)
 
