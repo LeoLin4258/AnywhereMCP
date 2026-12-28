@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://github.com/farrashaykar/AnywhereMCP/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/farrashaykar/AnywhereMCP/checks.yml?branch=main&style=flat-square&label=checks&logo=github" alt="Status Checks"></a>
   <a href="https://github.com/farrashaykar/AnywhereMCP/releases"><img src="https://img.shields.io/github/v/release/farrashaykar/AnywhereMCP?style=flat-square&label=release&color=ff7a45" alt="Rilis terbaru"></a>
+  <a href="https://www.npmjs.com/package/anywheremcp"><img src="https://img.shields.io/npm/v/anywheremcp?style=flat-square&label=npm&color=cb3837&logo=npm" alt="Paket npm"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/farrashaykar/AnywhereMCP?style=flat-square&label=license&color=1a7f5a" alt="Lisensi MIT"></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-stable-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust stable"></a>
 </p>
@@ -49,8 +50,16 @@ Setiap panggilan membawa token agen. Gateway memeriksa masa berlaku token, cakup
 
 | Platform | Jalur | Catatan |
 | --- | --- | --- |
-| Linux x86-64 | Installer satu baris atau bundel rilis | Live di `v1.0.0`. glibc 2.39 atau lebih baru, SHA-256 diverifikasi |
-| Windows, macOS, Linux ARM64 | Build dari sumber | Build sumber diuji di CI pada lima target; aset rilis menyusul di tag berikutnya |
+| Linux x86-64 | Installer satu baris, bundel rilis, atau npm | Live di `v1.0.1`. glibc 2.39 atau lebih baru, SHA-256 diverifikasi |
+| Windows x86-64, macOS (Apple Silicon dan Intel), Linux ARM64 | npm, binary rilis, atau build dari sumber | Aset rilis tersedia di `v1.0.1`; build sumber diuji di CI pada lima target |
+
+### npm (semua platform yang didukung)
+
+```sh
+npm i -g anywheremcp
+```
+
+Wrapper `anywheremcp` (Node.js 18 atau lebih baru) mengunduh binary rilis terverifikasi untuk Windows x86-64, macOS Apple Silicon, macOS Intel, Linux x86-64, atau Linux ARM64, memeriksa SHA-256 terhadap manifes rilis, lalu mengaktifkannya. Gateway-nya sendiri binary native; Node.js hanya dibutuhkan untuk installer. Pakai `--no-dashboard` di server headless.
 
 ### Linux x86-64
 

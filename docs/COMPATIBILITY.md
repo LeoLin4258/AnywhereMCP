@@ -23,13 +23,17 @@ reference: run 51841851277 (v1.0.0 tag source) passed all five targets.
 
 | Platform | Package | Notes |
 | --- | --- | --- |
-| Linux x86-64 | offline tar.gz, glibc ≥ 2.39 | signed manifest; install/rollback documented in `linux.md` |
-| Windows x86-64 | CI artifact exe (per commit) | not yet a signed release package; run from source or the artifact |
-| macOS / Linux ARM64 | build from source | no packaged binary yet |
+| Linux x86-64 | offline tar.gz, glibc ≥ 2.39 | checksum manifest; install/rollback documented in `linux.md`; npm wrapper also available |
+| Linux ARM64 | release binary from `v1.0.1` | `AnywhereMCP-1.0.1-linux-aarch64`; npm wrapper also available |
+| macOS Apple Silicon | release binary from `v1.0.1` | `AnywhereMCP-1.0.1-macos-arm64`; npm wrapper also available |
+| macOS Intel | release binary from `v1.0.1` | `AnywhereMCP-1.0.1-macos-x86_64`; npm wrapper also available |
+| Windows x86-64 | release exe from `v1.0.1` | `AnywhereMCP-1.0.1-windows-x86_64.exe`; npm wrapper also available |
 
-The current v1.0.0 release publishes only the Linux x86-64 offline bundle and
-source zip. The release workflow defines assets for the other targets for
-future tags.
+The `v1.0.1` release publishes binaries for all five targets with a single
+`AnywhereMCP-1.0.1-SHA256SUMS.txt` manifest, and the npm wrapper
+`anywheremcp@1.0.1` downloads and verifies the matching asset for the current
+platform. The macOS Apple Silicon asset is cross-built on the Intel macOS
+runner because GitHub-hosted arm64 runners can queue for a long time.
 
 ## Known platform limits
 

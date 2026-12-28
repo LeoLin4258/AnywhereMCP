@@ -54,7 +54,7 @@ This is the breaking half of the 2.0.0 pair with D1. Tests cover route absence a
 
 A small package in `npm/` so `npm i -g anywheremcp` works and the npm badges are real. `postinstall.js` downloads the release asset for the current OS and arch and verifies it against `SHA256SUMS.txt`; `bin.js` runs the binary. Node 18 or newer. Leave out telemetry and runtime dependencies. The publish job runs on tags and needs the `NPM_TOKEN` secret. Tests: CI smoke on Ubuntu, macOS and Windows.
 
-Status on 2026-12-28: the wrapper and all three OS smoke jobs are green. The package is not on the registry because the repository has no `NPM_TOKEN` secret. The publish job skips with a message until the secret exists.
+Status on 2026-12-28: published. `anywheremcp@1.0.1` is live on npm (staged publishing briefly created the `0.0.0-stage` placeholder before the version was released) and the npm badges point at it. The `NPM_TOKEN` repository secret is configured with a granular token that has 2FA bypass and read/write access; rotate it before it expires. Manual republishing uses `.github/workflows/publish-npm.yml`; the tag job in `release.yml` publishes on future tags. Release `v1.0.1` carries the matching assets for all five platforms.
 
 ### D6: README rewrite in English and Indonesian, issue #6
 

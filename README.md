@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://github.com/farrashaykar/AnywhereMCP/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/farrashaykar/AnywhereMCP/checks.yml?branch=main&style=flat-square&label=checks&logo=github" alt="Checks status"></a>
   <a href="https://github.com/farrashaykar/AnywhereMCP/releases"><img src="https://img.shields.io/github/v/release/farrashaykar/AnywhereMCP?style=flat-square&label=release&color=ff7a45" alt="Latest release"></a>
+  <a href="https://www.npmjs.com/package/anywheremcp"><img src="https://img.shields.io/npm/v/anywheremcp?style=flat-square&label=npm&color=cb3837&logo=npm" alt="npm package"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/farrashaykar/AnywhereMCP?style=flat-square&label=license&color=1a7f5a" alt="MIT license"></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-stable-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust stable"></a>
 </p>
@@ -57,8 +58,16 @@ Every call carries an agent token. The gateway checks the token lease, the conne
 
 | Platform | Path | Notes |
 | --- | --- | --- |
-| Linux x86-64 | One-line installer or release bundle | Live in `v1.0.0`. glibc 2.39 or newer, SHA-256 verified |
-| Windows, macOS, Linux ARM64 | Build from source | Source builds tested in CI across five targets; release assets for future tags |
+| Linux x86-64 | One-line installer, release bundle or npm | Live in `v1.0.1`. glibc 2.39 or newer, SHA-256 verified |
+| Windows x86-64, macOS (Apple Silicon and Intel), Linux ARM64 | npm, release binary or build from source | Release assets in `v1.0.1`; source builds tested in CI across five targets |
+
+### npm (any supported platform)
+
+```sh
+npm i -g anywheremcp
+```
+
+The `anywheremcp` wrapper (Node.js 18 or newer) downloads the verified release binary for Windows x86-64, macOS Apple Silicon, macOS Intel, Linux x86-64 or Linux ARM64, checks its SHA-256 against the release manifest and activates it. The gateway itself is a native binary; Node.js is needed only for the installer. Use `--no-dashboard` on headless servers.
 
 ### Linux x86-64
 

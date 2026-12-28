@@ -10,19 +10,29 @@ Both listeners bind to loopback by default. Remote clients need an HTTPS tunnel 
 
 ## Requirements
 
-- Linux x86-64 with glibc 2.39 or newer for the prebuilt release bundle, or
-- Windows, macOS or Linux ARM64 with current stable Rust, a C compiler for bundled SQLite, and Node.js 24 with npm to build from source.
+- Node.js 18 or newer on Windows x86-64, macOS Apple Silicon or Intel, or Linux x86-64 or ARM64 for the npm wrapper, or
+- Linux x86-64 with glibc 2.39 or newer for the one-line installer or release bundle, or
+- Windows x86-64, macOS Apple Silicon or Intel, or Linux ARM64 using the release binary from GitHub Releases `v1.0.1` or newer, or
+- Any platform with current stable Rust, a C compiler for bundled SQLite, and Node.js 24 with npm to build from source.
 - The user must be able to run `anywheremcp admin-key` or open the local console. Never ask the user to paste the owner key into chat or into an MCP client configuration.
 
 ## 1. Install the binary
 
-Linux x86-64:
+Any supported platform with Node.js 18 or newer (npm wrapper; downloads the release binary for your OS and CPU and verifies its SHA-256):
+
+```sh
+npm i -g anywheremcp
+```
+
+Linux x86-64 without Node.js:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/farrashaykar/AnywhereMCP/main/packaging/install-web.sh | sh
 ```
 
 The script downloads the release bundle, verifies its SHA-256 against the release manifest and installs `anywheremcp` into `~/.local/bin`. Make sure `~/.local/bin` is on `PATH`.
+
+Windows x86-64, macOS Apple Silicon or Intel, and Linux ARM64 without Node.js: download the matching `AnywhereMCP-1.0.1-<platform>` file from GitHub Releases (`v1.0.1` or newer) and verify its SHA-256 against `AnywhereMCP-1.0.1-SHA256SUMS.txt`.
 
 Other platforms, build from source:
 
