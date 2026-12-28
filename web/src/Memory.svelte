@@ -75,8 +75,8 @@
   }
 </script>
 
-<section>
-  <div class="split">
+<section class="memory-section">
+  <div class="section-head">
     <h2>Shared entries <span class="count">{ai.total}</span></h2>
     <div class="inline">
       <button disabled={busy || !ai.total} onclick={() => run('export_memory')}>
@@ -100,7 +100,8 @@
         required
         maxlength="4096"
         bind:value={note}
-        placeholder="What should the next agent know?"></textarea>
+        placeholder="What should the next agent know?"
+      ></textarea>
       <small>Agents with memory access can read these entries. Leave out secrets.</small>
       <div class="actions">
         <select aria-label="Entry type" bind:value={kind}>
@@ -138,52 +139,103 @@
       <Search size={15} />{busy ? 'Working…' : 'Search'}
     </button>
   </form>
-  <div class="split">
+  <div class="search-meta">
     <small role="status">{info || 'Showing the latest 50 entries'}</small>
     <button class="link" onclick={() => navigate('Models')}>
       {ai.settings.embedding?.name || 'Set up embeddings'} →
     </button>
   </div>
   {#if error}<p role="alert">{error}</p>{/if}
-  {#each rows as m (m.id)}
-    <div class="row">
-      <div class="grow">
-        <small>
-          <span class="tag">{m.kind} #{m.id}</span> &nbsp; {m.author} · {timestamp(m.created)}
-          {m.score != null ? ' · similarity ' + m.score.toFixed(2) : ''}
-        </small>
-        <p class="bodytext">{m.text}</p>
-      </div>
-      <button
-        class="icon danger"
-        aria-label={'Delete entry ' + m.id}
-        disabled={busy}
-        onclick={() => run('forget', m.id)}
-      >
-        <Trash2 size={16} />
-      </button>
+  {#if rows.length}
+    <div class="ledger">
+      {#each rows as m (m.id)}
+        <article class="entry">
+          <div class="entry-head">
+            <span class="tag">{m.kind}</span>
+            <span class="right">
+              <span class="mono when">{timestamp(m.created)}</span>
+              <button
+                class="icon danger"
+                aria-label={'Delete entry ' + m.id}
+                disabled={busy}
+                onclick={() => run('forget', m.id)}
+              >
+                <Trash2 size={16} />
+              </button>
+            </span>
+          </div>
+          <div class="entry-meta">
+            {m.author}{m.score != null ? ' · similarity ' + m.score.toFixed(2) : ''}
+          </div>
+          <p class="entry-summary bodytext">{m.text}</p>
+        </article>
+      {/each}
     </div>
   {:else}
-    {#if !busy && !error}<p>
-        {results
-          ? 'No matches. Try a shorter phrase or change search mode.'
-          : 'Save a note here or ask a connected agent to create a handoff.'}
-      </p>{/if}
-  {/each}
+    {#if !busy && !error}
+      <div class="ledger">
+        <div class="entry entry-empty">
+          <div class="entry-summary">
+            {results
+              ? 'No matches. Try a shorter phrase or change search mode.'
+              : 'Save a note here or ask a connected agent to create a handoff.'}
+          </div>
+        </div>
+      </div>
+    {/if}
+  {/if}
 </section>
 
 <style>
+  .memory-section {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
   .search {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 8px;
-    margin: 24px 0 5px;
+    margin: 4px 0 8px;
+  }
+  .search-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .search-meta small {
+    color: var(--sub);
   }
   .compose {
-    margin: 20px 0;
+    margin: 0 0 14px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+  .compose textarea {
+    display: block;
+  }
+  .compose small {
+    margin: 8px 0;
+  }
+  .entry-head .when {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--faint);
   }
   .bodytext {
-    margin: 10px 0 2px;
+    margin: 8px 0 0;
+    color: var(--text);
+    font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+  .count {
+    margin-left: 2px;
   }
   @media (max-width: 580px) {
     .search {

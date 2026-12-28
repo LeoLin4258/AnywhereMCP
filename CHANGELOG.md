@@ -6,8 +6,9 @@
   right-hand Add connection sheet and one-time token reveal, Approvals with
   separate Queue and Channels tabs, Policies with Rules and Concurrency tabs
   and three-way tool rules, Settings with desktop truth, saved Light/Dark/System
-  theme, connectors and virtual desktop, and Workflows with workflow and
-  registered job ledgers.
+  theme, connectors and virtual desktop, Workflows with workflow and
+  registered job ledgers, and Memory and Activity ledger rows for notes, runs,
+  checkpoints and events.
 - Move approval channel setup under the Approvals Channels tab and move
   connectors and the virtual desktop under Settings.
 - Align the npm wrapper version with the 1.0.1 binary so the wrapper smoke job

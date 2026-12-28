@@ -41,10 +41,21 @@
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   }
+  function tone(outcome: string) {
+    if (outcome === 'ok') return 'approved'
+    if (['failed', 'denied', 'rejected'].includes(outcome)) return 'denied'
+    return 'pending'
+  }
+  function label(outcome: string) {
+    if (outcome === 'ok') return 'Accepted'
+    if (outcome === 'failed') return 'Failed'
+    if (outcome === 'running') return 'Running'
+    return outcome
+  }
 </script>
 
-<section>
-  <div class="split">
+<section class="activity-section">
+  <div class="section-head">
     <h2>Tool runs</h2>
     <div class="inline">
       <select aria-label="Filter by connection" bind:value={filter}>
@@ -56,50 +67,90 @@
       <button onclick={download}><Download size={15} /> Export activity</button>
     </div>
   </div>
-  <small>
+  <p class="section-help">
     Up to 100 recent runs. Export includes matching recent events, without arguments or results.
-  </small>
-  {#each runs as run}
-    <div class="row">
-      <div class="grow">
-        <code>{run.tool}</code>
-        <small>#{run.id} · {run.actor} · {timestamp(run.at)}</small>
-      </div>
-      <small>{run.ms === null ? '—' : run.ms + ' ms'}</small>
-      <span class="tag">{run.outcome}</span>
+  </p>
+  {#if runs.length}
+    <div class="ledger">
+      {#each runs as run}
+        <article class="entry">
+          <div class="entry-head">
+            <strong>{run.tool}</strong>
+            <span class={['tag', tone(run.outcome)]}>{label(run.outcome)}</span>
+            <span class="right mono">{run.ms === null ? '-' : run.ms + ' ms'}</span>
+          </div>
+          <div class="entry-meta">
+            #{run.id} · {run.actor} · {timestamp(run.at)}
+          </div>
+        </article>
+      {/each}
     </div>
   {:else}
-    <p>No matching runs.</p>
-  {/each}
+    <div class="ledger">
+      <div class="entry entry-empty">
+        <div class="entry-summary">No matching runs. Clear the filter or run a tool.</div>
+      </div>
+    </div>
+  {/if}
 </section>
-<section>
-  <div class="split">
+<section class="activity-section">
+  <div class="section-head">
     <h2>File recovery</h2>
     <button disabled={busy} onclick={toggle}>
       {history.enabled ? 'Disable and erase' : 'Enable recovery'}
     </button>
   </div>
-  <p>Keep the last 20 writes made through this gateway. Rollback checks the file revision first.</p>
-  {#each history.checkpoints as item}
-    <div class="row">
-      <div class="grow">
-        <code>{item.path}</code><small>
-          {item.actor} · {timestamp(item.at)} · {item.new ? 'Created' : 'Updated'}
-        </small>
-      </div>
-      <button
-        disabled={busy}
-        onclick={() =>
-          confirm(
-            (item.new
-              ? 'Remove the file created by this write?'
-              : 'Restore the previous version?') +
-              '\n' +
-              item.path,
-          ) && action('rollback', { id: item.id }, 'Write reverted.')}
-      >
-        Roll back
-      </button>
+  <p class="section-help">
+    Keep the last 20 writes made through this gateway. Rollback checks the file revision first.
+  </p>
+  {#if history.checkpoints.length}
+    <div class="ledger">
+      {#each history.checkpoints as item}
+        <article class="entry">
+          <div class="entry-head">
+            <code>{item.path}</code>
+            <span class="tag">{item.new ? 'Created' : 'Updated'}</span>
+            <span class="right">
+              <button
+                disabled={busy}
+                onclick={() =>
+                  confirm(
+                    (item.new
+                      ? 'Remove the file created by this write?'
+                      : 'Restore the previous version?') +
+                      '\n' +
+                      item.path,
+                  ) && action('rollback', { id: item.id }, 'Write reverted.')}
+              >
+                Roll back
+              </button>
+            </span>
+          </div>
+          <div class="entry-meta">
+            #{item.id} · {item.actor} · {timestamp(item.at)}
+          </div>
+        </article>
+      {/each}
     </div>
-  {/each}
+  {:else}
+    <div class="ledger">
+      <div class="entry entry-empty">
+        <div class="entry-summary">
+          No file checkpoints yet. Enable recovery before editing if you need rollback.
+        </div>
+      </div>
+    </div>
+  {/if}
 </section>
+
+<style>
+  .activity-section {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .section-head .inline {
+    gap: 8px;
+  }
+</style>

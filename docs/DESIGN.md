@@ -21,8 +21,9 @@ right-hand Add connection sheet with the one-time token reveal), Approvals
 (Queue/Channels tabs, pending ledger with evidence and channel switches),
 Policies (Rules/Concurrency tabs, connection defaults and three-way tool rules),
 Settings (desktop truth, appearance, connectors and virtual desktop) and
-Workflows (workflow and registered job ledgers). Memory, Models, Chat and
-Activity stay data-driven on the same tokens until their final layout polish;
+Workflows (workflow and registered job ledgers). Memory and Activity use the
+same ledger rows for notes, runs, checkpoints and events; Models and Chat keep
+their data-driven structure on the same tokens until their final layout polish.
 D2 removes the browser console after D1 is complete.
 
 ## What came from where

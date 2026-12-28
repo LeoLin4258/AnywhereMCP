@@ -1216,27 +1216,37 @@
             <History history={snapshot.history} events={snapshot.events} {busy} {action} />
           {/if}
           {#if page === 'Activity'}
-            <section>
-              <div class="split">
-                <h2>Last 100 events</h2>
-              </div>
+            <div class="section-head">
+              <h2>Last 100 events</h2>
+              <small class="mono">{snapshot.events.length} recorded</small>
+            </div>
+            <div class="ledger">
               {#each snapshot.events.slice(0, 100) as event}
-                <div class="row">
-                  <span
-                    class={[
-                      'event-mark',
-                      { failed: ['failed', 'denied', 'rejected'].includes(event.outcome) },
-                    ]}
-                  ></span>
-                  <div class="grow">
-                    <code>{event.operation}</code><small>
-                      {event.actor} · {timestamp(event.at)}
-                    </small>
+                <article class="entry">
+                  <div class="entry-head">
+                    <code>{event.operation}</code>
+                    <span
+                      class={[
+                        'tag',
+                        event.outcome === 'ok'
+                          ? 'approved'
+                          : ['failed', 'denied', 'rejected'].includes(event.outcome)
+                            ? 'denied'
+                            : 'pending',
+                      ]}
+                    >
+                      {event.outcome}
+                    </span>
+                    <span class="right mono">{timestamp(event.at)}</span>
                   </div>
-                  <span class="tag">{event.outcome}</span>
+                  <div class="entry-meta">{event.actor}</div>
+                </article>
+              {:else}
+                <div class="entry entry-empty">
+                  <div class="entry-summary">Issue a token or call a tool to see events here.</div>
                 </div>
-              {:else}<p>Issue a token or call a tool to see events here.</p>{/each}
-            </section>
+              {/each}
+            </div>
           {/if}
         </div>
       </main>
