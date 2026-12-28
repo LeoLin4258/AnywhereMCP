@@ -1,0 +1,41 @@
+name: Publish npm wrapper
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Wrapper version to publish, for example 1.0.1"
+        required: true
+        default: "1.0.1"
+
+permissions:
+  contents: read
+
+jobs:
+  npm-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Sync wrapper version
+        working-directory: npm
+        run: npm version --no-git-tag-version "${{ inputs.version }}"
+
+      - name: Publish wrapper
+        working-directory: npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "NPM_TOKEN secret not configured." >&2
+            exit 1
+          fi
+          npm publish --access public
