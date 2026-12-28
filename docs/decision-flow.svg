@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" role="img" aria-labelledby="flowTitle flowDesc">
+  <title id="flowTitle">How AnywhereMCP decides a tool request</title>
+  <desc id="flowDesc">An AI client sends a tool call with a Bearer token. The gateway checks identity, scope and policy, then allows the workspace tool, asks the owner for approval, or denies the call. Every outcome is written to the audit ledger.</desc>
+  <defs>
+    <marker id="arrowMuted" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0.5 1.2 6.8 4 0.5 6.8Z" fill="#a6b6ac"/></marker>
+    <marker id="arrowOrange" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0.5 1.2 6.8 4 0.5 6.8Z" fill="#ff7a45"/></marker>
+    <marker id="arrowMint" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0.5 1.2 6.8 4 0.5 6.8Z" fill="#78e0b3"/></marker>
+    <marker id="arrowAmber" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0.5 1.2 6.8 4 0.5 6.8Z" fill="#f2b45e"/></marker>
+    <marker id="arrowDanger" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0.5 1.2 6.8 4 0.5 6.8Z" fill="#ff7f70"/></marker>
+    <style>
+      text{font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+      .mono{font-family:'Geist Mono',ui-monospace,'SFMono-Regular',Consolas,monospace}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="998" height="478" rx="22" fill="#0b1310" stroke="#24362e" stroke-width="1"/>
+  <rect x="40" y="38" width="30" height="30" rx="8" fill="#ff7a45"/>
+  <path d="M47 59 55 47h3l7.5 12h-4l-1-1.8h-6.1L53.5 59H47Zm6.4-4.8h3.4l-1.7-3.4-1.7 3.4Z" fill="#1a0c06"/>
+  <text x="82" y="49" font-size="10.5" font-weight="700" fill="#ff9062" class="mono" letter-spacing="1.2">REQUEST PATH</text>
+  <text x="82" y="68" font-size="24" font-weight="680" fill="#f2f0e8" letter-spacing="-0.5">A tool call passes through the gate</text>
+  <text x="40" y="98" font-size="12.5" fill="#a6b6ac">Every request carries an agent token. Identity, scope and tool policy are checked before anything touches the checkout.</text>
+
+  <!-- Client -->
+  <rect x="40" y="146" width="200" height="132" rx="14" fill="#111b17" stroke="#344a40"/>
+  <text x="60" y="173" font-size="10.5" font-weight="700" fill="#7d9085" class="mono" letter-spacing="0.9">CLIENT</text>
+  <text x="60" y="198" font-size="16" font-weight="650" fill="#f2f0e8">AI assistant</text>
+  <text x="60" y="221" font-size="12" fill="#a6b6ac">Sends a tool call with</text>
+  <text x="60" y="238" font-size="12" fill="#a6b6ac">its own Bearer token.</text>
+  <text x="60" y="260" font-size="11" fill="#ff9062" class="mono">scope · lease · client</text>
+
+  <!-- Client to gateway -->
+  <line x1="240" y1="212" x2="292" y2="212" stroke="#ff7a45" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrowOrange)"/>
+  <text x="266" y="201" font-size="10" font-weight="600" fill="#a6b6ac" text-anchor="middle" class="mono">POST /mcp</text>
+
+  <!-- Gateway -->
+  <rect x="300" y="126" width="330" height="172" rx="16" fill="#16231e" stroke="#344a40"/>
+  <text x="322" y="153" font-size="10.5" font-weight="700" fill="#7d9085" class="mono" letter-spacing="0.9">GATEWAY</text>
+  <text x="322" y="178" font-size="17" font-weight="660" fill="#f2f0e8">AnywhereMCP gate</text>
+  <circle cx="328" cy="202" r="3" fill="#78e0b3"/>
+  <text x="340" y="206" font-size="12" font-weight="600" fill="#f2f0e8">Token and scope</text>
+  <text x="340" y="221" font-size="11" fill="#a6b6ac">Valid lease and granted tool</text>
+  <line x1="322" y1="230" x2="608" y2="230" stroke="#24362e"/>
+  <circle cx="328" cy="247" r="3" fill="#f2b45e"/>
+  <text x="340" y="251" font-size="12" font-weight="600" fill="#f2f0e8">Policy</text>
+  <text x="340" y="266" font-size="11" fill="#a6b6ac">Allow, Ask or Deny</text>
+  <line x1="322" y1="275" x2="608" y2="275" stroke="#24362e"/>
+  <circle cx="328" cy="286" r="3" fill="#ff7a45"/>
+  <text x="340" y="289" font-size="11.5" font-weight="600" fill="#f2f0e8">Audit ledger</text>
+  <text x="430" y="289" font-size="11" fill="#a6b6ac">records actor, arguments and outcome</text>
+
+  <!-- Branch lines -->
+  <path d="M630 212 H660 V127" fill="none" stroke="#78e0b3" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="660" y1="127" x2="710" y2="127" stroke="#78e0b3" stroke-width="1.6" stroke-linecap="round" marker-end="url(#arrowMint)"/>
+  <line x1="630" y1="212" x2="710" y2="212" stroke="#f2b45e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#arrowAmber)"/>
+  <path d="M630 212 H660 V297" fill="none" stroke="#ff7f70" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="660" y1="297" x2="710" y2="297" stroke="#ff7f70" stroke-width="1.6" stroke-linecap="round" marker-end="url(#arrowDanger)"/>
+
+  <!-- Allow -->
+  <rect x="720" y="86" width="240" height="82" rx="13" fill="#12251d" stroke="#78e0b3" stroke-opacity="0.55"/>
+  <circle cx="741" cy="112" r="6" fill="#78e0b3"/>
+  <path d="m738.5 112 1.8 1.8 3.2-3.4" fill="none" stroke="#08150e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="756" y="116" font-size="14" font-weight="650" fill="#c4f4de">Allow</text>
+  <text x="738" y="136" font-size="11.5" fill="#a6b6ac">Runs in the trusted workspace</text>
+  <text x="738" y="153" font-size="10.5" fill="#78e0b3" class="mono">files · git · notes · jobs</text>
+
+  <!-- Ask -->
+  <rect x="720" y="172" width="240" height="82" rx="13" fill="#2a2113" stroke="#f2b45e" stroke-opacity="0.5"/>
+  <circle cx="741" cy="198" r="6" fill="#f2b45e"/>
+  <path d="M741 195v4M741 202v.5" fill="none" stroke="#1a1205" stroke-width="1.6" stroke-linecap="round"/>
+  <text x="756" y="202" font-size="14" font-weight="650" fill="#ffe0ad">Ask owner</text>
+  <text x="738" y="222" font-size="11.5" fill="#a6b6ac">Console, CLI or phone decision</text>
+  <text x="738" y="239" font-size="10.5" fill="#f2b45e" class="mono">first decision wins</text>
+
+  <!-- Deny -->
+  <rect x="720" y="258" width="240" height="82" rx="13" fill="#2a1614" stroke="#ff7f70" stroke-opacity="0.5"/>
+  <circle cx="741" cy="284" r="6" fill="#ff7f70"/>
+  <path d="m738.8 281.8 4.4 4.4m0-4.4-4.4 4.4" fill="none" stroke="#210b09" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="756" y="288" font-size="14" font-weight="650" fill="#ffc2b8">Deny</text>
+  <text x="738" y="308" font-size="11.5" fill="#a6b6ac">Refused before any side effect</text>
+  <text x="738" y="325" font-size="10.5" fill="#ff9d90" class="mono">logged in activity</text>
+
+  <!-- Footer strip -->
+  <rect x="40" y="372" width="920" height="68" rx="13" fill="#111b17" stroke="#24362e"/>
+  <text x="60" y="397" font-size="12.5" font-weight="650" fill="#f2f0e8">Trusted workspace and private state</text>
+  <text x="60" y="419" font-size="11.5" fill="#a6b6ac">Only an Allow or an approved Ask reaches the checkout. The owner API stays on loopback; keys, pending requests and notes stay in the private state directory.</text>
+  <text x="940" y="404" font-size="10.5" fill="#7d9085" text-anchor="end" class="mono">2 listeners · 1 owner</text>
+</svg>
