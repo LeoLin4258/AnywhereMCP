@@ -1,0 +1,156 @@
+# AnywhereMCP install guide for AI agents
+
+This file is a step-by-step setup guide for coding agents such as Cline. Follow the steps in order. Stop and ask the user before changing anything outside the trial directory, before exposing a real checkout, or before approving any write or executable tool.
+
+## What you are installing
+
+AnywhereMCP is a self-hosted MCP gateway written in Rust. It runs on the machine that holds the checkout (desktop, dev server or VPS) and exposes MCP over Streamable HTTP at `http://127.0.0.1:8931/mcp`, plus a local stdio bridge. The owner controls it from a local console at `http://127.0.0.1:8932/` or the CLI.
+
+Both listeners bind to loopback by default. Remote clients need an HTTPS tunnel or reverse proxy that the user operates. The project runs no public relay.
+
+## Requirements
+
+- Linux x86-64 with glibc 2.39 or newer for the prebuilt release bundle, or
+- Windows, macOS or Linux ARM64 with current stable Rust, a C compiler for bundled SQLite, and Node.js 24 with npm to build from source.
+- The user must be able to run `anywheremcp admin-key` or open the local console. Never ask the user to paste the owner key into chat or into an MCP client configuration.
+
+## 1. Install the binary
+
+Linux x86-64:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/farrashaykar/AnywhereMCP/main/packaging/install-web.sh | sh
+```
+
+The script downloads the release bundle, verifies its SHA-256 against the release manifest and installs `anywheremcp` into `~/.local/bin`. Make sure `~/.local/bin` is on `PATH`.
+
+Other platforms, build from source:
+
+```sh
+npm ci --prefix web
+npm run build --prefix web
+cargo build --locked --release
+```
+
+The binary is `target/release/anywheremcp` (`anywheremcp.exe` on Windows). Cargo embeds the dashboard assets, so the running gateway needs no Node.js process.
+
+Confirm the install:
+
+```sh
+anywheremcp --version
+```
+
+## 2. Initialize a workspace and start the gateway
+
+Use a fresh directory for the first trial. Ask the user which directory they want to expose; the trial below uses `$HOME/anywheremcp-trial`.
+
+```sh
+mkdir -p "$HOME/anywheremcp-trial"
+echo 'Hello from the workspace' > "$HOME/anywheremcp-trial/hello.txt"
+anywheremcp init "$HOME/anywheremcp-trial"
+```
+
+Start the gateway so it keeps running in the background (a separate terminal or the user's service manager):
+
+```sh
+anywheremcp start
+```
+
+`start` prints the console URL `http://127.0.0.1:8932/` and opens it when a terminal is attached. State lives in `~/.anywheremcp` unless `AMCP_HOME` is set. On a headless machine use `anywheremcp start --no-dashboard` and administer it through the CLI.
+
+## 3. Issue an agent token with the smallest scope
+
+Preferred for the trial: issue a short-lived read-only token for one or two tools.
+
+```sh
+anywheremcp issue reviewer --read-only --minutes 15 --tool list_files --tool read_file
+```
+
+The command prints a JSON object with `token`, `id` and `expires`. Copy only the `token` value into the client configuration in the next step. Do not echo it into logs, chat or commits.
+
+Alternative: the owner signs in to the console with the owner key from `anywheremcp admin-key`, opens Connections, adds an agent with read-only access and copies the token while it is visible.
+
+The owner key is only for the local console and CLI. Never put it in MCP client settings.
+
+## 4. Connect the MCP client
+
+### Cline (remote Streamable HTTP)
+
+Add this server to `cline_mcp_settings.json` (in the Cline panel: MCP Servers -> Configure -> Configure MCP Servers), replacing `<AGENT_TOKEN>` with the token from step 3:
+
+```json
+{
+  "mcpServers": {
+    "anywheremcp": {
+      "type": "streamableHttp",
+      "url": "http://127.0.0.1:8931/mcp",
+      "headers": {
+        "Authorization": "Bearer <AGENT_TOKEN>"
+      },
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}
+```
+
+Set `"type": "streamableHttp"` explicitly; without it Cline falls back to legacy SSE. Keep `autoApprove` empty so the user reviews sensitive calls.
+
+Equivalent command when the Cline CLI is installed:
+
+```sh
+cline mcp add anywheremcp http://127.0.0.1:8931/mcp --transport http --header "Authorization: Bearer <AGENT_TOKEN>" --yes
+```
+
+### Local stdio client
+
+Run the bridge with the same `AMCP_HOME` as the daemon and the agent token in `AMCP_TOKEN`:
+
+```json
+{
+  "mcpServers": {
+    "anywheremcp": {
+      "command": "anywheremcp",
+      "args": ["stdio"],
+      "env": {
+        "AMCP_HOME": "/home/<user>/.anywheremcp",
+        "AMCP_TOKEN": "<AGENT_TOKEN>"
+      }
+    }
+  }
+}
+```
+
+## 5. Test the connection and approve a request
+
+1. Ask the agent to call `read_file` with `{"path":"hello.txt"}`.
+2. The request waits for a human decision. Ask the user to approve it in the console (Approvals -> Approve once), or list pending requests with `anywheremcp approvals` and approve with `anywheremcp approve <request-id>`.
+3. Have the agent call `approval_resume` with the returned request ID. The result includes the file text and its SHA-256 revision.
+4. When finished, have the owner revoke the token with `anywheremcp revoke <agent-id>` or in the console, then stop the gateway with Ctrl+C.
+
+## Verify
+
+```sh
+anywheremcp status
+anywheremcp approvals
+```
+
+## Stop and clean up
+
+- Stop the gateway with Ctrl+C or the service manager.
+- Revoke test tokens with `anywheremcp revoke <agent-id>`.
+- Remove the trial directory and, if the trial is no longer needed, the state directory `~/.anywheremcp`.
+
+## Remote access (optional)
+
+Remote web assistants need an HTTPS endpoint the user controls in front of the loopback listener on port 8931. Use the user's own tunnel or reverse proxy, register the public hostname with `anywheremcp tunnel https://dev.example.org/mcp`, and keep the owner console on loopback. See [docs/access.md](docs/access.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Safety rules for the installing agent
+
+- Never enable auto-approval for write, job or shell tools. Executable jobs start denied until the owner registers a fixed command.
+- Never request, echo or store the owner key. It stays with the user.
+- Do not expose the console or MCP port to the public internet.
+- Keep the trial workspace separate from real checkouts until the user explicitly approves a real workspace.
+- Report exact errors to the user instead of guessing.
+
+Docs: https://farrashaykar.github.io/AnywhereMCP/ and https://github.com/farrashaykar/AnywhereMCP/blob/main/README.md
