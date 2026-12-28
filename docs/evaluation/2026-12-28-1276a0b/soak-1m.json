@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-28T00:49:49Z",
+  "minutes_requested": 1.0,
+  "cycles": 106,
+  "restarts": 21,
+  "hard_kills": 6,
+  "rss_samples": 106,
+  "rss_slope_kib_per_hour": 6659.2,
+  "peak_rss_kib": 11892,
+  "note": "slope is reported for review, not asserted; caps and RSS ceiling are asserted"
+}

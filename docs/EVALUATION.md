@@ -97,7 +97,7 @@ Soak testing is separate: dispatch the **Soak** workflow for the 6 hour CI run, 
 
 - Evaluation job: green on run `52163507518`; numbers above.
 - Competitive job: green, with Bifrost measured and Docker MCP Gateway and Obot blocked for the reasons above.
-- Soak: a 6 hour CI soak was dispatched on commit `e17fa53` as run [52165444543](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52165444543). Result pending review; the 24 hour procedure remains self-hosted.
+- Soak: the first 6 hour CI soak, run [52165444543](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52165444543) on commit `e17fa53`, failed after 2 minutes. The cause was a test bug: `tests/soak.py` issued a read-only token and then asserted that `write_file` succeeded. Fixed in `ab5c0d4` (issue the token with `--write`) and `1276a0b` (resume approvals through `structuredContent` and restore allow rules each cycle). A 1 minute validation run [52197387933](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52197387933) on `1276a0b` passed: 106 cycles, 21 restarts, 6 hard kills, 106 RSS samples, peak RSS 11,892 KiB, raw file [`soak-1m.json`](evaluation/2026-12-28-1276a0b/soak-1m.json). Slope is reported for review only. A 6 hour run [52197806545](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52197806545) on `1276a0b` started 2026-12-28T00:50:22Z and is in progress; its result replaces this entry. The 24 hour procedure remains self-hosted.
 
 ## Naming history
 
