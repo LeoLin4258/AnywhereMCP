@@ -1,25 +1,28 @@
 # Desktop console design
 
-Status: draft for owner approval on 2026-12-28. This is the design system and
-wireframe pass for D8 (issue #8). It does not replace the frozen owner API
-contract in `docs/OWNER-API.md`. Desktop UI work in D1 starts only after the
-pages here are approved.
+Status: Night Watch direction approved by the owner on 2026-12-28 and applied to
+the review mock, the Figma Foundations and Screens pages, and the saved
+screenshots. This is the D8 design system; the owner can still request changes
+in Figma during the final walkthrough. It does not replace the frozen owner API
+contract in `docs/OWNER-API.md`.
 
-The editable Figma file is [AnywhereMCP Desktop Console](https://www.figma.com/design/uOsgTxoDulRnYte71utC2k), created 2026-12-28. The Foundations page holds the light and dark tokens, typography, controls, ledger states and screen index. The Screens page holds the 13 frames laid out in a two-column review grid, including the dark approvals view, the channels tab and the Add connection drawer. Frames are 1440 px wide; long pages extend past 900 px so the full content can be edited, while the desktop viewport stays 1440 x 900 with native window chrome. Review and refinement happen in that file; implementation waits for owner approval.
+The editable Figma file is [AnywhereMCP Desktop Console](https://www.figma.com/design/uOsgTxoDulRnYte71utC2k), created 2026-12-28. The Direction v2 page holds the approved Overview card in dark and light. The Foundations page holds `00 Foundations · Night Watch`: the dark and light tokens, typography, controls, ledger states and screen index. The Screens page holds 14 frames laid out in a two-column review grid: Overview dark and light, Connections, Approvals dark and light, Approvals channels, Add connection drawer, Policies, Settings, Memory, Chat, Workflows, Models and Activity. Frames are 1440 px wide; long pages extend past 900 px so the full content can be edited, while the desktop viewport stays 1440 x 900 with native window chrome.
 
 The HTML review artifact is [`docs/design/console.html`](design/console.html). Open
 it in a browser to switch pages, toggle the theme, and open the Add connection
-sheet. Static captures for GitHub review live in `docs/design/shots/`. The HTML
-is a design file, not production code; the Svelte console in `web/` stays as it
-is until D1 and D2.
+sheet. It opens in Night Watch dark and includes the light theme. Static
+captures for GitHub review live in `docs/design/shots/`. The HTML is a design
+file, not production code. The Svelte console in `web/` now carries the Night
+Watch tokens, Geist Mono, brand mark and System-first theme; the full layout
+port follows the approved frames in D1 before D2 removes the browser console.
 
 ## What came from where
 
 - The private `konten` notes were read as a preference check only. No private
   file, image, Figma frame or copy was copied into this repository.
-- The Geist font file was copied from the existing `web/` npm dependency with
-  its license into `docs/design/fonts/`. Icons are the Lucide paths already
-  used by `web/`.
+- Geist was copied from the existing `web/` npm dependency with its license.
+  Geist Mono was added from Fontsource with its OFL license in
+  `docs/design/fonts/`. Icons are the Lucide paths already used by `web/`.
 - Workspace name, tokens, requests, jobs and notes in the wireframes are
   invented sample data. They do not describe a real machine or account.
 - The HTML uses the same feature set and field names as the owner API snapshot.
@@ -37,72 +40,78 @@ feedback and short state changes. There are no entrance animations.
 
 ## Atmosphere
 
-Calm paper surfaces, forest green ink and a dark green rail. The owner sees
-status and evidence first; decoration stays out of the way. Warnings are amber
-only while a request is pending, and brick red appears only for rejected,
-failed, locked or destructive states. Everything else is quiet.
+Night Watch. Deep pine-black surfaces and warm ivory text replace the earlier
+cream and forest-green wash. The owner sees the decision queue first; the
+endpoint, gateway facts and access posture sit beside it. Orange marks the one
+primary action on a screen. Mint means allowed, approved or live. Amber means
+waiting. Brick red stays for rejection, destructive actions and locked states.
 
-The dark sidebar keeps the brand mark's orange. That orange is a logo colour,
-not an interactive accent. The single interface accent is the forest green
-family.
+The dark rail uses the orange brand mark once at the top. Orange is now the
+interactive accent for primary actions and focus; mint carries success and live
+status. The light theme keeps the same roles with deeper ink, burnt orange and
+deep green so contrast holds.
 
 ## Signature element: the decision ledger
 
 Every approval, recorded run, connection row, workflow run and suggested chat
-tool uses one ledger entry: a narrow state rail on the left, a mono metadata
-line for actor and time, the plain-language action, inline evidence such as a
-diff or arguments, and the decision controls at the end of the entry. The same
+tool uses one ledger entry: a state label and tint, a metadata line for actor
+and time, the plain-language action, inline evidence such as a diff or
+arguments, and the decision controls at the end of the entry. Pending rows use
+the amber surface tint; resolved rows stay on the normal surface with a mint
+check or muted completion label. No one-sided colour stripe is used. The same
 shape carries through Overview, Approvals, Connections, Policies, Workflows,
 Activity and Chat.
 
 This is the object the product is about: an agent asks, the owner decides, and
-the outcome stays on record. It is sustained across the console instead of
-being one decorative hero.
+the outcome stays on record. On Overview the decision queue is the focal stage,
+above recent decisions, with the endpoint and posture facts in the side column.
 
 ## Palette and roles
 
-| Token | Light | Dark | Role |
+| Token | Dark (default) | Light | Role |
 | --- | --- | --- | --- |
-| `--paper` | `#f2f1ea` | `#101612` | app background |
-| `--surface` | `#fbfbf8` | `#161e19` | ledgers and panels |
-| `--surface-2` | `#ffffff` | `#1b241f` | raised controls and diff body |
-| `--ink` | `#18211b` | `#edf2eb` | primary text |
-| `--muted` | `#5c685f` | `#a4b2a8` | supporting text and metadata |
-| `--line` | `#d8ddd2` | `#28352e` | hairlines and borders |
-| `--accent` | `#1e5b44` | `#7ac7a1` | primary action, allowed, active |
-| `--accent-tint` | `#e3eee7` | `#1f352a` | approved and informational tint |
-| `--attention` | `#a96510` | `#edb25f` | pending approvals and leases |
-| `--danger` | `#a53d30` | `#f08c78` | reject, destructive, locked |
-| `--rail` | `#111a16` | `#0d1310` | navigation rail |
-| `--brand` | `#f07b45` | `#f07b45` | logo mark only |
+| `--paper` | `#0b1310` | `#f3f0e8` | app background |
+| `--surface` | `#111b17` | `#fbfaf6` | ledgers and panels |
+| `--surface-2` | `#16231e` | `#ffffff` | raised controls and diff body |
+| `--ink` | `#f2f0e8` | `#141c18` | primary text |
+| `--muted` | `#a6b6ac` | `#56635b` | supporting text and metadata |
+| `--line` | `#24362e` | `#dad9cf` | hairlines and borders |
+| `--accent` | `#ff7a45` | `#cd4d1b` | primary action and focus |
+| `--mint` | `#78e0b3` | `#17684b` | allowed, approved and live status |
+| `--attention` | `#f2b45e` | `#8b5609` | pending approvals and leases |
+| `--danger` | `#ff7f70` | `#b23628` | reject, destructive, locked |
+| `--rail` | `#080f0c` | `#101b16` | navigation rail |
+| `--brand` | `#ff7a45` | `#ff7a45` | logo mark and primary signal |
 
 Rules: no pure `#000000`, no purple or neon gradients, no glow shadows, no
-third decorative accent. Status always has a label, not colour alone. Contrast
-is checked when the tokens move into `web/src/style.css` during D1.
+third decorative accent. Status always has a label, not colour alone. On light
+surfaces use the deeper orange, green, amber and red values; do not place dark
+theme accent values on paper. Contrast is checked when the tokens move into
+`web/src/style.css` during D1.
 
 ## Typography
 
 - Interface and headings: Geist variable, already a `web/` dependency.
-- Data, IDs, tool names, timestamps, diff lines: monospace. The wireframe falls
-  back to system monospace because Geist Mono is not a current dependency. Add
-  the matching Geist Mono package in D1 or keep the documented fallback.
-- Scale: page title 24/1.25 at 650; section title 15/1.35 at 620; body 13.5;
-  supporting copy 12; metadata 11 in mono. No oversized H1 and no tracked
-  uppercase eyebrow labels.
-- Numbers in stat strips and token metadata use tabular monospace so counts do
-  not jump when the snapshot refreshes.
+- Data, IDs, paths, tool names, timestamps, diff lines: Geist Mono. Both font
+  files and their OFL licenses live in `docs/design/fonts/`.
+- Scale: page title 30/1.12 at 660; section title 14/1.35 at 640; body 12.5 to
+  13.5; supporting copy 12; metadata 11.5 in mono. Body copy stays at 12 px or
+  larger. No oversized H1 and no tracked uppercase eyebrow labels.
+- Numbers in metric and token metadata use tabular monospace so counts do not
+  jump when the snapshot refreshes.
 
 ## Layout and window
 
 - Native Tauri window chrome. The app does not draw its own traffic lights or
-  window buttons. The in-app top bar is 56 px: workspace crumb on the left,
+  window buttons. The in-app top bar is 58 px: workspace crumb on the left,
   sync state, refresh, theme and Kill switch on the right.
-- Left rail is 232 px and stays fixed on desktop. It holds the workspace name
+- Left rail is 240 px and stays fixed on desktop. It holds the workspace name
   and state, three nav groups (Gateway, Workspace, Automate), Settings, and the
   version and loopback endpoints at the bottom.
-- Content is capped at 1120 px inside the remaining area. Sections use top
-  rules and spacing instead of wrapping every block in a card. Panels appear
-  only where a form, endpoint or evidence block needs grouping.
+- Content is capped at 1168 px inside the remaining area. Overview uses an
+  asymmetric two-column split: decision queue and recent decisions on the left,
+  endpoint, gateway facts and access posture on the right. Panels appear only
+  where a form, endpoint or evidence block needs grouping.
 - The mock targets 1440 x 900 and a practical minimum window of 1024 x 700.
   Below 980 px paired columns collapse; below 760 px the rail becomes a top
   navigation band. No horizontal scrolling at the tested widths.
@@ -126,19 +135,21 @@ is checked when the tokens move into `web/src/style.css` during D1.
 
 ## Components and states
 
-- Buttons: primary forest solid, secondary outline, ghost for low-risk
-  actions, danger outline or tint for reject, revoke and rollback. Press moves
-  the control down 1 px. Minimum height 34 px on desktop, 44 px for primary
-  mobile tap targets after collapse.
+- Buttons: orange primary solid, secondary outline, ghost for low-risk
+  actions, danger tint for reject, revoke and rollback. Press moves the control
+  down 1 px. Minimum height 34 px on desktop, 44 px for primary mobile tap
+  targets after collapse. One primary action per screen: Overview highlights
+  Review request; Connections highlights Add connection.
 - Inputs: label above, helper below, error below in danger colour. Focus ring
-  uses the accent tint plus border. No floating labels.
-- Ledger entry: 3 px state rail (grey neutral, amber pending, green approved,
-  brick denied), tool or item name, state tag, mono timestamp or countdown,
-  evidence block, then decision controls right aligned.
-- Diff block: monospace, green additions and brick deletions, context muted.
-  Large diffs collapse to a summary line with the full arguments behind a
-  disclosure.
-- Notices: green for state/success, amber for attention, brick for danger.
+  uses the orange accent border plus tint. No floating labels.
+- Ledger entry: state label and optional surface tint (neutral surface, amber
+  pending surface, muted denied surface), tool or item name, state tag, mono
+  timestamp or countdown, evidence block, then decision controls right aligned.
+  No one-sided colour stripe.
+- Diff block: monospace, mint additions, brick deletions with light pink text
+  on dark and dark red ink on light, context muted. Large diffs collapse to a
+  summary line with the full arguments behind a disclosure.
+- Notices: mint for state/success, amber for attention, brick for danger.
   Errors are inline and name the failed operation and next step.
 - Save bars stick above the content while a form is dirty and say what saving
   affects. Models and Policies show Discard and Save together.
@@ -157,11 +168,19 @@ is checked when the tokens move into `web/src/style.css` during D1.
 
 ### Overview (kept as the landing page)
 
-The issue list for D8 names nine pages and omits Overview, which exists in the
-console today. This draft keeps it as the home screen: endpoint copy, a single
-stat strip for active connections, pending decisions and memory entries, and a
-recent decision ledger. If the owner prefers Connections as the landing page,
-Overview folds into it without changing the other pages.
+The owner kept Overview as home. The top of the page states the live facts in
+one line: two requests need a decision and three connections are active. The
+main column starts with the decision queue, where the first pending request is
+expanded with its path, agent lease, plain summary, inline diff and the primary
+Review request action, with Reject beside it. A second compact pending row
+sits below. Recently resolved entries follow on the normal surface with mint
+checks or muted completion labels.
+
+The side column holds three compact panels: MCP endpoint with copy control,
+Gateway facts (status, workspace, owner API, MCP listener, version) and Access
+posture (connections, calls in flight, new-token access and approval window).
+The earlier three-number stat strip is removed; counts live in the header line
+and posture rows where they carry context.
 
 ### Connections
 
@@ -251,20 +270,24 @@ and need backend support before they appear in the shipped app.
 - Status is never colour alone: tags carry words, counts have labels, icons
   have accessible names.
 
-## Approval needed
+## Decisions and remaining review
 
-1. Direction: keep the existing paper and forest-green console, tightened
-   around the decision ledger, or explore an alternate visual direction first.
-2. Overview stays as the home screen, or Connections becomes home.
-3. Settings grouping: connectors and virtual desktop move there, approval
+Approved on 2026-12-28:
+
+1. Direction: Night Watch, dark pine and ivory with orange primary actions,
+   mint approved/live, amber pending and brick danger, chosen from the
+   Direction v2 card in Figma. Dark is the review mock default; the product
+   keeps System theme as the saved default so light follows the OS.
+2. Overview stays as the home screen.
+3. Settings grouping: connectors and virtual desktop stay there, approval
    channels stay under Approvals.
-4. Defaults: theme default (Light or System) and whether the tray setting
-   starts on.
-5. Whether to add Geist Mono as a dependency or keep system monospace.
-6. Min window 1024 x 700 and native window chrome are acceptable.
-7. Figma: this repository holds the HTML prototype and PNG captures. Import
-   into the owner's Figma can happen after the direction is approved, or the
-   owner can review these files directly and sign off.
+4. Tray setting starts on. Overview dark and light frames are included.
+5. Geist Mono is included with its OFL license in `docs/design/fonts/`.
+6. Minimum window 1024 x 700 and native window chrome are accepted.
+7. Figma holds the editable file: Direction v2 (approved card), Foundations
+   (`00 Foundations · Night Watch`) and Screens (14 frames).
 
-When these are answered and the nine pages (plus Overview) are approved, D8 is
-done and D1 desktop UI work can start against `docs/OWNER-API.md`.
+Remaining before D8 closes: owner walkthrough of the final 14-frame Screens
+page and any wording or layout fixes in Figma. D1 foundation already exists in
+`desktop/src-tauri`; porting the approved frames into the desktop frontend
+starts after that walkthrough and uses `docs/OWNER-API.md`.

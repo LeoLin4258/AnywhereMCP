@@ -71,7 +71,10 @@
       no_lease: false,
     }),
     base = $state('')
-  let dark = $state(localStorage.getItem('appearance') === 'dark')
+  let dark = $state(
+    localStorage.getItem('appearance') === 'dark' ||
+      (!localStorage.getItem('appearance') && matchMedia('(prefers-color-scheme: dark)').matches),
+  )
   let issuing = $state(false),
     name = $state(''),
     readonly = $state(true),
@@ -219,8 +222,9 @@
 
 {#snippet brand()}
   <div class="brand">
-    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M1 27 14 4h6L7 27Zm11 0 9-16 10 16h-7l-3-5-3 5Z" fill="#ff8046" />
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#ff7a45" />
+      <path d="M8.5 22.5 15 9h3.2l6.3 13.5h-3.5l-1.2-2.8h-6.1l-1.2 2.8H8.5Zm5.9-5.7h4l-2-4.5-2 4.5Z" fill="#1a0c06" />
     </svg>AnywhereMCP
   </div>
 {/snippet}

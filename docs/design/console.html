@@ -186,6 +186,151 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 @media (max-width:980px){.pair,.form-grid{grid-template-columns:1fr}.content{padding:22px 18px 44px}.stat-grid{grid-template-columns:1fr}.stat{padding:10px 0;border-left:0;border-top:1px solid var(--line)}.stat:first-child{border-top:0}.page-actions{gap:6px}.topbar{padding:0 14px 0 18px}.sync{display:none}}
 @media (max-width:760px){#app{display:block}.rail{position:static;height:auto;display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;padding:12px 12px 8px;gap:4px}.rail .workspace{width:100%;margin-bottom:6px}.rail nav{display:flex;flex-wrap:wrap;gap:3px;flex:1}.nav-group,.rail-meta{display:none}.nav button,.rail-bottom button{width:auto;padding:6px 8px;font-size:12px}.rail-bottom{margin-top:0;flex-direction:row}.rail-brand{font-size:14px;padding-right:7px}.content{padding:18px 14px 40px}.page-head h1{font-size:22px}.topbar .crumb .path{display:none}.rule-row{align-items:flex-start;flex-direction:column;gap:8px}.tabs{flex-wrap:wrap}}
 @media print{.rail,.topbar,.drawer-scrim{display:none}#app{display:block}.content{max-width:none}}
+
+/* Night Watch */
+@font-face{font-family:'Geist Mono';src:url('fonts/geist-mono-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap;font-style:normal}
+:root,:root[data-theme=dark]{color-scheme:dark;
+--paper:#0b1310;--surface:#111b17;--surface-2:#16231e;--ink:#f2f0e8;--muted:#a6b6ac;--faint:#7d9085;
+--line:#24362e;--line-strong:#344a40;--accent:#ff7a45;--accent-hover:#ff9062;--accent-tint:rgba(255,122,69,.14);--accent-ink:#ffd6c4;
+--mint:#78e0b3;--mint-tint:rgba(120,224,179,.12);--mint-ink:#c4f4de;--amber-surface:rgba(242,180,94,.075);
+--attention:#f2b45e;--attention-tint:rgba(242,180,94,.12);--attention-ink:#ffe0ad;
+--danger:#ff7f70;--danger-tint:rgba(255,127,112,.11);--danger-ink:#ffc2b8;
+--rail:#080f0c;--rail-2:#101b16;--rail-text:#edf4ee;--rail-muted:#9db0a4;--rail-line:#1d2d26;--rail-active:#dcf6e9;
+--brand:#ff7a45;--on-accent:#1a0c06;--shadow:0 18px 44px rgba(0,0,0,.28);--radius:12px;--radius-sm:8px;
+--mono:'Geist Mono',ui-monospace,'Cascadia Mono','SFMono-Regular',Consolas,monospace;}
+:root[data-theme=light]{color-scheme:light;
+--paper:#f3f0e8;--surface:#fbfaf6;--surface-2:#ffffff;--ink:#141c18;--muted:#56635b;--faint:#7a877f;
+--line:#dad9cf;--line-strong:#b9bfb4;--accent:#cd4d1b;--accent-hover:#b44114;--accent-tint:#fbe8df;--accent-ink:#7e2f10;
+--mint:#17684b;--mint-tint:#e3f1e9;--mint-ink:#0f4d37;--amber-surface:#fbf3e4;
+--attention:#8b5609;--attention-tint:#fbf0dd;--attention-ink:#6d4306;
+--danger:#b23628;--danger-tint:#fae8e3;--danger-ink:#7c211a;
+--rail:#101b16;--rail-2:#172620;--rail-text:#edf4ee;--rail-muted:#9db0a4;--rail-line:#293b32;--rail-active:#dcf6e9;
+--on-accent:#fff8f3;--shadow:0 18px 44px rgba(38,34,20,.12)}
+#app{grid-template-columns:240px minmax(0,1fr)}
+.rail{padding:20px 12px 14px;border-right:1px solid var(--rail-line)}
+.rail-brand{padding:0 8px 18px;gap:10px;font-size:16px;font-weight:680;letter-spacing:-.4px}
+.workspace{border-radius:10px;padding:11px 12px}
+.workspace-path{font-size:11.5px;color:#8da096}
+.workspace-state{color:#9db0a4;gap:7px}
+.workspace-state .dot{width:7px;height:7px;background:var(--mint);box-shadow:0 0 0 3px rgba(120,224,179,.10)}
+.nav .nav-group{padding:15px 10px 5px;color:#82978b}
+.nav button,.rail-bottom button{padding:8px 10px;border-radius:8px;color:#a9bbb0;gap:10px}
+.nav button:hover,.rail-bottom button:hover{background:rgba(255,255,255,.05);color:#f2f7f3}
+.nav button.active,.rail-bottom button.active{background:rgba(120,224,179,.13);color:var(--rail-active);box-shadow:none}
+.nav .count{color:#ffe0ad;background:rgba(242,180,94,.14);border-radius:5px}
+.rail-bottom{padding-top:12px;border-top:1px solid var(--rail-line);gap:2px}
+.rail-meta{padding:10px 10px 0;color:#7e9387;font:10.5px/1.75 var(--mono)}
+.topbar{height:58px;padding:0 36px;gap:12px;background:var(--surface)}
+.crumb{font-size:12.5px}
+.crumb strong{font-weight:600}
+.topbar-actions{gap:8px}
+.sync{display:flex;align-items:center;gap:7px;margin-right:10px;font-size:11.5px}
+.sync .dot{width:6px;height:6px;box-shadow:none}
+.iconbtn{border-radius:8px}
+.iconbtn:hover{background:var(--surface-2)}
+.btn{border-radius:8px;font-weight:560}
+.btn.primary{font-weight:620}
+.btn.small{min-height:28px;padding:4px 9px;font-size:11.5px}
+.btn.kill{border-color:rgba(255,127,112,.38);background:transparent}
+.content{max-width:1168px;padding:28px 36px 34px}
+.page-head{margin-bottom:24px}
+.page-head h1{font-size:30px;line-height:1.12;letter-spacing:-.8px;font-weight:660}
+.page-head p{margin-top:7px;font-size:13.5px}
+.section{margin-top:24px;padding-top:20px}
+.section-head{margin-bottom:11px}
+.section-head h2{font-size:14px;font-weight:640;letter-spacing:-.15px}
+.help{font-size:12px}
+.panel{border-radius:var(--radius)}
+code,pre,.mono{font-family:var(--mono)}
+.tag{border:0;border-radius:5px;padding:2px 7px;font:600 11px Geist,'Segoe UI',system-ui,sans-serif;white-space:nowrap}
+.tag.pending{background:var(--attention-tint);color:var(--attention-ink)}
+.tag.approved{background:var(--mint-tint);color:var(--mint-ink)}
+.tag.denied{background:var(--danger-tint);color:var(--danger-ink)}
+.notice{border-radius:8px;background:var(--mint-tint);color:var(--mint-ink)}
+.notice.attention{background:var(--attention-tint);color:var(--attention-ink)}
+.notice.danger{background:var(--danger-tint);color:var(--danger-ink)}
+.ledger{border-top:0}
+.entry{padding:15px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.entry::before{display:none}
+.entry.pending{background:var(--amber-surface)}
+.entry.denied{background:var(--danger-tint)}
+.entry-head strong{font-size:13px;font-weight:620}
+.entry-meta{margin-top:5px;color:var(--muted);font:12px/1.5 Geist,'Segoe UI',system-ui,sans-serif}
+.entry-actions{gap:8px}
+.dline.add{background:var(--mint-tint);color:var(--mint-ink)}
+.progress span{background:var(--mint)}
+.proposal{border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.rule-group button.active.allow{background:var(--mint);color:#08150e}
+:root[data-theme=light] .rule-group button.active.allow{color:#fff}
+.rule-group button.active.ask{background:var(--attention-tint);color:var(--attention-ink)}
+.rule-group button.active.deny{background:var(--danger-tint);color:var(--danger-ink)}
+input,select,textarea{background:var(--surface-2);border-color:var(--line-strong);border-radius:8px}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}
+.tabs{border-radius:8px;background:var(--paper)}
+.tabs button{border-radius:6px}
+.tabs button.active{background:var(--surface-2);box-shadow:none}
+.drawer-scrim{background:rgba(0,0,0,.55)}
+.save-bar{border-radius:12px}
+.empty{border-radius:10px}
+.ov-grid{display:grid;grid-template-columns:minmax(0,1fr) 322px;gap:24px;align-items:start}
+.ov-side{display:flex;flex-direction:column;gap:16px}
+.ov-head{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.ov-head h2{font-size:14px;font-weight:640;letter-spacing:-.15px}
+.ov-head .right{margin-left:auto;display:flex;align-items:center;gap:9px}
+.ov-link{display:inline-flex;align-items:center;gap:4px;border:0;padding:0;background:none;color:var(--muted);font-size:12px}
+.ov-link:hover{color:var(--ink)}
+.ov-dq{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.ov-dq .ledger-row{padding:16px 18px;border-top:1px solid var(--line)}
+.ov-dq .ledger-row:first-child{border-top:0}
+.ov-dq .ledger-row.pending{background:var(--amber-surface)}
+.ov-entry-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ov-entry-head strong{font-size:13px;font-weight:640}
+.ov-entry-head .path{font:12px var(--mono);color:var(--muted)}
+.ov-entry-head .when{margin-left:auto;font:11.5px var(--mono);color:var(--faint)}
+.ov-meta{margin-top:5px;font-size:12px;color:var(--muted)}
+.ov-meta .sep{margin:0 6px;color:var(--faint)}
+.ov-ask{margin-top:10px;font-size:12.5px}
+.ov-diff{margin-top:11px;border:1px solid var(--line);border-radius:8px;background:var(--paper);overflow:hidden;font:12px/1.65 var(--mono)}
+.ov-diff div{padding:0 12px;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.ov-diff .add{background:var(--mint-tint);color:var(--mint-ink)}
+.ov-diff .del{background:var(--danger-tint);color:#ffb6aa}
+:root[data-theme=light] .ov-diff .del{color:var(--danger-ink)}
+.ov-diff .ctx{color:var(--muted)}
+.ov-actions{display:flex;align-items:center;gap:8px;margin-top:12px}
+.ov-actions .hint{margin-left:auto;font-size:11.5px;color:var(--faint)}
+.ov-compact{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line)}
+.ov-compact .body{min-width:0;flex:1}
+.ov-compact .title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600}
+.ov-compact .meta{margin-top:3px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-resolved{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.ov-resolved .row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:11px 16px;border-top:1px solid var(--line)}
+.ov-resolved .row:first-child{border-top:0}
+.ov-resolved .name{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;min-width:0}
+.ov-resolved .sub{margin-top:2px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-resolved .state{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.ov-resolved .state.mint{color:var(--mint)}
+.ov-resolved .state.muted{color:var(--muted)}
+.ov-resolved .time{font:11.5px var(--mono);color:var(--faint);white-space:nowrap;text-align:right}
+.ov-side .panel{padding:16px 17px}
+.ov-panel-title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:640;margin-bottom:12px}
+.ov-panel-title .right{margin-left:auto}
+.ov-endpoint{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.ov-endpoint code{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;color:var(--ink)}
+.ov-copy{width:27px;height:27px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted)}
+.ov-copy:hover{color:var(--ink);border-color:var(--line-strong)}
+.ov-help{margin-top:10px;font-size:12px;line-height:1.55;color:var(--muted)}
+.ov-kv .kv-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:12px}
+.ov-kv .kv-row:first-child{border-top:0;padding-top:0}
+.ov-kv .kv-row:last-child{padding-bottom:0}
+.ov-kv .k{color:var(--muted)}
+.ov-kv .v{margin-left:auto;text-align:right;font-weight:550}
+.ov-kv .v.mono{font-family:var(--mono);font-size:11.5px;font-weight:400}
+.ov-kv .v.good{color:var(--mint);display:flex;align-items:center;gap:6px}
+.ov-note{font-size:12px;color:var(--muted);line-height:1.55;margin-top:2px}
+.ov-state-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+@media (max-width:980px){.ov-grid{grid-template-columns:1fr}.ov-side{order:-1}}
+@media (max-width:760px){.content{padding:18px 14px 40px}.page-head h1{font-size:24px}}
+
 </style>
 </head>
 <body>
@@ -229,8 +374,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 <symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol></svg>
 <div id="app">
   <aside class="rail">
-    <div class="rail-brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M1 27 14 4h6L7 27Zm11 0 9-16 10 16h-7l-3-5-3 5Z" fill="#f07b45"/></svg>AnywhereMCP</div>
-    <div class="workspace"><div class="workspace-name"><span class="dot"></span>shopfront</div><span class="workspace-path">~/src/shopfront</span><div class="workspace-state">Gateway running · local only</div></div>
+    <div class="rail-brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ff7a45"/><path d="M8.5 22.5 15 9h3.2l6.3 13.5h-3.5l-1.2-2.8h-6.1l-1.2 2.8H8.5Zm5.9-5.7h4l-2-4.5-2 4.5Z" fill="#1a0c06"/></svg>AnywhereMCP</div>
+    <div class="workspace"><div class="workspace-name"><span class="dot"></span>shopfront</div><span class="workspace-path">~/src/shopfront</span><div class="workspace-state"><span class="dot"></span>Gateway running · local only</div></div>
     <nav class="nav">
       <span class="nav-group">Gateway</span>
       <button data-nav="overview" data-page="overview"><svg class="ic " aria-hidden="true"><use href="#i-layout-dashboard"/></svg>Overview</button>
@@ -245,28 +390,73 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
       <button data-nav="workflows" data-page="workflows"><svg class="ic " aria-hidden="true"><use href="#i-boxes"/></svg>Workflows</button>
       <button data-nav="activity" data-page="activity"><svg class="ic " aria-hidden="true"><use href="#i-activity"/></svg>Activity</button>
     </nav>
-    <div class="rail-bottom"><button data-nav="settings" data-page="settings"><svg class="ic " aria-hidden="true"><use href="#i-settings-2"/></svg>Settings</button><div class="rail-meta">v2.0.0-beta.1<br>Owner API on 127.0.0.1:8932<br>Owner key read from admin.key</div></div>
+    <div class="rail-bottom"><button data-nav="settings" data-page="settings"><svg class="ic " aria-hidden="true"><use href="#i-settings-2"/></svg>Settings</button><div class="rail-meta">v2.0.0-beta.1<br>Owner API 127.0.0.1:8932<br>MCP 127.0.0.1:8931</div></div>
   </aside>
   <div class="maincol">
     <header class="topbar">
       <div class="crumb"><span class="path">shopfront</span><svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg><strong id="crumb-page">Overview</strong></div>
-      <div class="topbar-actions"><span class="sync">Owner API · synced just now</span><button class="iconbtn" aria-label="Switch theme" data-theme-toggle><svg class="ic " aria-hidden="true"><use href="#i-moon"/></svg></button><button class="iconbtn" aria-label="Refresh" ><svg class="ic " aria-hidden="true"><use href="#i-refresh-cw"/></svg></button><button class="btn kill"><svg class="ic " aria-hidden="true"><use href="#i-octagon-x"/></svg>Kill switch</button></div>
+      <div class="topbar-actions"><span class="sync"><span class="dot"></span>Synced just now</span><button class="iconbtn" aria-label="Refresh"><svg class="ic " aria-hidden="true"><use href="#i-refresh-cw"/></svg></button><button class="iconbtn" aria-label="Switch to light theme" data-theme-toggle><svg class="ic " aria-hidden="true"><use href="#i-sun"/></svg></button><button class="btn kill"><svg class="ic " aria-hidden="true"><use href="#i-octagon-x"/></svg>Kill switch</button></div>
     </header>
     <main class="content">
-      <section class="page" data-page="overview" ><div class="page-head"><div><h1>Overview</h1><p>The gateway at a glance: endpoint, pending decisions, and what agents did most recently.</p></div><div class="page-actions"><button class="btn " ><svg class="ic " aria-hidden="true"><use href="#i-pause"/></svg>Pause access</button><button class="btn primary" data-open-drawer><svg class="ic " aria-hidden="true"><use href="#i-plus"/></svg>Add connection</button></div></div>
-<div class="notice"><svg class="ic " aria-hidden="true"><use href="#i-circle-dot"/></svg><span><strong>Gateway running</strong> on loopback. Two requests are waiting for your review.</span></div>
-<section class="panel" style="padding:18px 20px 0">
-  <span class="mono" style="font-size:11px;color:var(--muted)">Streamable HTTP</span>
-  <h2 style="font-size:19px;letter-spacing:-.4px;margin-top:6px">MCP endpoint</h2>
-  <div class="endpoint"><div class="codebox">http://127.0.0.1:8931/mcp</div><button class="btn small" ><svg class="ic " aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div>
-  <p class="help" style="margin-top:9px;margin-bottom:0">Use an agent token as the Bearer credential in your MCP client. The owner API stays on 127.0.0.1:8932.</p>
-  <div class="stat-grid"><button class="stat"><span class="num">3</span><span class="label">Active connections <svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></button><button class="stat"><span class="num">2</span><span class="label">Awaiting review <svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></button><button class="stat"><span class="num">18</span><span class="label">Memory entries <svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></button></div>
-</section>
-<section class="section"><div class="section-head"><h2>Recent decisions</h2><div class="actions"><button class="btn ghost small" >View all activity</button><svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></div></div><div class="ledger">
-<article class="entry pending"><div class="entry-head"><strong>write_file</strong><span class="tag pending">Pending</span><span class="right mono">14:02:14</span></div><div class="entry-meta">Local coding agent #8 · src/checkout/totals.ts</div></article>
-<article class="entry approved"><div class="entry-head"><strong>memory_save</strong><span class="tag approved">Accepted</span><span class="right mono">14:06:12</span></div><div class="entry-meta">Local coding agent #8 · Handoff, finished 2.0 ms</div></article>
-<article class="entry approved"><div class="entry-head"><strong>git_summary</strong><span class="tag approved">Approved once</span><span class="right mono">13:40:18</span></div><div class="entry-meta">Release reviewer #7 · 10 most recent commits</div></article>
-</div></section></section>
+      <section class="page" data-page="overview" ><div class="page-head"><div><h1>Overview</h1><p>Two requests need your decision. Three connections are active.</p></div><div class="page-actions"><button class="btn " ><svg class="ic " aria-hidden="true"><use href="#i-pause"/></svg>Pause access</button><button class="btn" data-open-drawer><svg class="ic " aria-hidden="true"><use href="#i-plus"/></svg>Add connection</button></div></div>
+<div class="ov-grid">
+  <div>
+    <div class="ov-head"><h2>Decision queue</h2><div class="right"><span class="tag pending">2 pending</span><button class="ov-link" data-nav="approvals">All approvals<svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div></div>
+    <div class="ov-dq">
+      <article class="ledger-row pending">
+        <div class="ov-entry-head"><strong>write_file</strong><span class="path">src/checkout/totals.ts</span><span class="when">14:02</span></div>
+        <div class="ov-meta">Local coding agent #8<span class="sep">·</span>Read-write lease<span class="sep">·</span>42 min left</div>
+        <p class="ov-ask">Adds country tax rates and an empty-cart fixture.</p>
+        <div class="ov-diff" aria-label="Proposed change">
+          <div class="ctx">  export function calculateTotal(cart: Cart) {</div>
+          <div class="del">-   const tax = cart.subtotal * 0.11</div>
+          <div class="add">+   const rate = taxRateFor(cart.country)</div>
+          <div class="add">+   const tax = cart.subtotal * rate</div>
+          <div class="ctx">    return cart.subtotal + tax</div>
+        </div>
+        <div class="ov-actions"><button class="btn primary">Review request</button><button class="btn ghost">Reject</button><span class="hint">Approval expires in 3 min</span></div>
+      </article>
+      <article class="ledger-row ov-compact">
+        <div class="body"><div class="title"><span class="ov-state-dot" style="color:var(--attention)"></span>run_task · package-linux</div><div class="meta">Release reviewer #7 · Docker isolated, 512 MiB · fixed command</div></div>
+        <button class="btn small">Review</button>
+      </article>
+    </div>
+    <div class="ov-head" style="margin-top:24px"><h2>Recently resolved</h2><div class="right"><button class="ov-link" data-nav="activity">Activity<svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div></div>
+    <div class="ov-resolved">
+      <div class="row"><div><div class="name">memory_save <span style="font-weight:400;color:var(--muted)">· handoff</span></div><div class="sub">Local coding agent #8 · 2.0 ms</div></div><span class="state mint"><svg class="ic sm" aria-hidden="true"><use href="#i-check"/></svg>Accepted</span><span class="time">14:06</span></div>
+      <div class="row"><div><div class="name">git_summary <span style="font-weight:400;color:var(--muted)">· 10 commits</span></div><div class="sub">Release reviewer #7 · approved once</div></div><span class="state mint"><svg class="ic sm" aria-hidden="true"><use href="#i-check"/></svg>Approved</span><span class="time">13:40</span></div>
+      <div class="row"><div><div class="name">run_task · unit-tests</div><div class="sub">Release reviewer #7 · node test/run.js</div></div><span class="state muted">Completed</span><span class="time">13:42</span></div>
+    </div>
+  </div>
+  <aside class="ov-side">
+    <section class="panel">
+      <div class="ov-panel-title"><svg class="ic" aria-hidden="true"><use href="#i-monitor"/></svg>MCP endpoint<span class="right tag">Local</span></div>
+      <div class="ov-endpoint"><code>http://127.0.0.1:8931/mcp</code><button class="ov-copy" aria-label="Copy endpoint"><svg class="ic sm" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+      <p class="ov-help">Send an agent token as a Bearer token. The owner API stays on 127.0.0.1:8932.</p>
+    </section>
+    <section class="panel">
+      <div class="ov-panel-title"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg>Gateway</div>
+      <div class="ov-kv">
+        <div class="kv-row"><span class="k">Status</span><span class="v good"><span class="ov-state-dot"></span>Running</span></div>
+        <div class="kv-row"><span class="k">Workspace</span><span class="v mono">shopfront</span></div>
+        <div class="kv-row"><span class="k">Owner API</span><span class="v mono">127.0.0.1:8932</span></div>
+        <div class="kv-row"><span class="k">MCP listener</span><span class="v mono">127.0.0.1:8931</span></div>
+        <div class="kv-row"><span class="k">Version</span><span class="v mono">v2.0.0-beta.1</span></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="ov-panel-title"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg>Access posture</div>
+      <div class="ov-kv">
+        <div class="kv-row"><span class="k">Connections</span><span class="v">3 active</span></div>
+        <div class="kv-row"><span class="k">Calls in flight</span><span class="v">0 of 8</span></div>
+        <div class="kv-row"><span class="k">New tokens</span><span class="v">Read only</span></div>
+        <div class="kv-row"><span class="k">Approval window</span><span class="v">5 min</span></div>
+      </div>
+      <p class="ov-note">Kill switch revokes every token, clears pending requests and stops running jobs.</p>
+    </section>
+  </aside>
+</div></section>
+
 <section class="page" data-page="connections" hidden><div class="page-head"><div><h1>Connections</h1><p>Tokens and routes that let MCP clients reach this workspace. Every token has its own lease and scope.</p></div><div class="page-actions"><button class="btn primary" data-open-drawer><svg class="ic " aria-hidden="true"><use href="#i-plus"/></svg>Add connection</button></div></div>
 <div class="section-head"><h2>Gateway endpoint</h2><div class="actions"></div></div>
 <section class="panel">
@@ -468,15 +658,18 @@ document.querySelectorAll('[data-close-drawer]').forEach(b => b.addEventListener
 drawer.addEventListener('click', (e) => { if (e.target === drawer) drawer.hidden = true })
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') drawer.hidden = true })
 document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
-  const dark = document.documentElement.dataset.theme !== 'dark'
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  b.innerHTML = dark ? '<svg class="ic " aria-hidden="true"><use href="#i-sun"/></svg>' : '<svg class="ic " aria-hidden="true"><use href="#i-moon"/></svg>'
-  b.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme')
+  const nextDark = document.documentElement.dataset.theme === 'light'
+  document.documentElement.dataset.theme = nextDark ? 'dark' : 'light'
+  b.innerHTML = nextDark ? '<svg class="ic " aria-hidden="true"><use href="#i-sun"/></svg>' : '<svg class="ic " aria-hidden="true"><use href="#i-moon"/></svg>'
+  b.setAttribute('aria-label', nextDark ? 'Switch to light theme' : 'Switch to dark theme')
 }))
 const params = new URLSearchParams(location.search)
-if (params.get('theme') === 'dark') {
+if (params.get('theme') === 'light') {
+  document.documentElement.dataset.theme = 'light'
+  document.querySelector('[data-theme-toggle]').innerHTML = '<svg class="ic " aria-hidden="true"><use href="#i-moon"/></svg>'
+  document.querySelector('[data-theme-toggle]').setAttribute('aria-label', 'Switch to dark theme')
+} else {
   document.documentElement.dataset.theme = 'dark'
-  document.querySelector('[data-theme-toggle]').innerHTML = '<svg class="ic " aria-hidden="true"><use href="#i-sun"/></svg>'
 }
 show(params.get('page') || location.hash.slice(1) || 'overview', false)
 </script>

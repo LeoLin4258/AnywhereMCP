@@ -70,7 +70,7 @@ Status on 2026-12-28: `README.md` and `README.id.md` carry the new structure wit
 
 Runs after the feature scope is locked and before D1 UI work. Audit assets from the private `farrashaykar/konten` repo, sanitize anything that will be public, then produce the design system and wireframes for Connections, Approvals, Policies, Memory, Chat, Workflows, Models, Activity and Settings. Review in Figma and get approval before implementation.
 
-Draft ready on 2026-12-28: `docs/DESIGN.md` holds the tokens, the decision-ledger signature, page notes and open questions. `docs/design/console.html` plus `docs/design/shots/` hold the reviewable screens, and the editable Figma file [AnywhereMCP Desktop Console](https://www.figma.com/design/uOsgTxoDulRnYte71utC2k) has a Foundations page and a Screens page with 13 frames for owner review. No private asset was copied. Direction and page details wait for owner approval before D1 UI work.
+Direction approved on 2026-12-28: Night Watch (dark pine surfaces, ivory text, orange primary actions, mint approved/live, amber pending, brick danger) with Geist and Geist Mono. `docs/DESIGN.md`, `docs/design/console.html` and `docs/design/shots/` now carry the Night Watch system and 14 screens. The editable Figma file [AnywhereMCP Desktop Console](https://www.figma.com/design/uOsgTxoDulRnYte71utC2k) holds the Direction v2 approval card, `00 Foundations · Night Watch`, and 14 frames on the Screens page. No private asset was copied. D8 closes after the owner walkthrough of the final Screens page; the Tauri foundation already exists in `desktop/src-tauri` and the UI port follows that walkthrough.
 
 ### D9: CI desktop builds and smoke jobs, issue #9
 
