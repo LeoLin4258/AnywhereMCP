@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.farrashaykar/anywheremcp",
+  "title": "AnywhereMCP",
+  "description": "Self-hosted MCP gateway in Rust with scoped tokens, human approvals and audit logs.",
+  "repository": {
+    "url": "https://github.com/farrashaykar/AnywhereMCP",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "websiteUrl": "https://farrashaykar.github.io/AnywhereMCP/"
+}
