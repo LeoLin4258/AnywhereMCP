@@ -36,7 +36,7 @@ slope is reported, not asserted).
 - **CI soak**: `.github/workflows/soak.yml`, manual dispatch, default 350
   minutes inside the 360 minute GitHub Actions job ceiling. The job starts
   before the script, so the remaining minutes cover checkout, build and
-  artifact upload; inputs above 355 are rejected before the run starts.
+  artifact upload; inputs above 350 are rejected before the run starts.
   Results are uploaded as the `soak-report` artifact and, once reviewed,
   summarised in `docs/EVALUATION.md` with the run link.
 - **24 h soak**: the same script on a self-hosted machine; GitHub-hosted jobs

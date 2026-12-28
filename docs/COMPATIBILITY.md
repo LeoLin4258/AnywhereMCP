@@ -15,9 +15,9 @@ not a certification; check the linked run for a given revision.
 | macOS Intel | macos-15-intel | build + core Python suites |
 | Windows | windows-latest | build + core Python suites; release exe uploaded as artifact |
 
-Latest verified run for the current head is linked from the README badge and
-from `docs/EVALUATION.md` once evaluations exist. Historical reference: run
-51841851277 (v1.0.0 tag source) passed all five targets.
+The README Checks badge links the current workflow status, and
+`docs/EVALUATION.md` records the measured run and its commit. Historical
+reference: run 51841851277 (v1.0.0 tag source) passed all five targets.
 
 ## Binary packaging
 
@@ -26,6 +26,10 @@ from `docs/EVALUATION.md` once evaluations exist. Historical reference: run
 | Linux x86-64 | offline tar.gz, glibc ≥ 2.39 | signed manifest; install/rollback documented in `linux.md` |
 | Windows x86-64 | CI artifact exe (per commit) | not yet a signed release package; run from source or the artifact |
 | macOS / Linux ARM64 | build from source | no packaged binary yet |
+
+The current v1.0.0 release publishes only the Linux x86-64 offline bundle and
+source zip. The release workflow defines assets for the other targets for
+future tags.
 
 ## Known platform limits
 
@@ -37,7 +41,9 @@ from `docs/EVALUATION.md` once evaluations exist. Historical reference: run
   timeout and emergency stop terminate the tree. A process that deliberately
   detaches into another group or job can still survive.
 - **Virtual desktop / tray**: Linux + Xvfb / a desktop with a supported tray.
-- **State directory permissions**: 0700/0600 applied on Unix; on Windows the
+- **State directory permissions**: on Unix, `init` creates the state directory
+  as 0700 and `config.toml` and `admin.key` as 0600; startup tightens the
+  directory and those files plus `service.env` to 0700/0600. On Windows the
   operator must protect `%USERPROFILE%\.anywheremcp` with NTFS ACLs.
 - **Live messaging**: Telegram verified against the real provider on
   2026-12-26 (run 51916222736); WhatsApp Business live delivery remains

@@ -31,9 +31,9 @@ State lives in a private directory outside the shared checkout.
 4. `workspace.rs` performs file ops through a cap-std directory capability with
    a private-path filter, symlink/hardlink rejection and revision-checked
    atomic writes. `harness.rs` runs owner-registered jobs (env cleared, argv
-   pinned, timeouts, Unix process-group kill); `container.rs` runs pinned-image
-   Docker jobs with no network/mounts/caps. `history.rs` records runs and
-   optional checkpoints for rollback.
+   pinned, timeouts, Unix process-group kill, Windows Job Object tree kill);
+   `container.rs` runs pinned-image Docker jobs with no network/mounts/caps.
+   `history.rs` records runs and optional checkpoints for rollback.
 5. `emergency.rs` persists a lock, revokes every token, expires approvals,
    stops workflows and disables channels/connectors; every dispatch path
    subscribes to the stop watch **before** authorizing work.
@@ -66,7 +66,9 @@ but never auto-executed; submitted calls use a scoped agent token.
 ## Trust boundaries
 
 - The owner key and the state directory are the root of trust; OS permissions
-  protect them (0700 on Unix; NTFS ACLs on Windows are the operator's job).
+  protect them (state directory 0700 and `config.toml`, `admin.key`,
+  `service.env` 0600 on Unix at init and startup; NTFS ACLs on Windows are
+  the operator's job).
 - Agents never receive the owner key; tokens are scoped, leased and revocable.
 - Provider credentials live in the host environment or `service.env`
   (`secret set`), never in the console, the database or the workspace. The

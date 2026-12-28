@@ -1,7 +1,7 @@
 # Performance methodology
 
-Numbers live in `docs/EVALUATION.md` and in raw `evaluation-results/` files, each
-tied to a commit, a host and a CI run. This document defines how they are
+Numbers live in `docs/EVALUATION.md` and in raw files under `docs/evaluation/`,
+each tied to a commit, a host and a CI run. This document defines how they are
 produced so any reader can reproduce them. Nothing here is a result.
 
 ## Suite
@@ -19,20 +19,24 @@ on disposable state and synthetic data:
 - SQLite-backed `memory_save` and keyword `memory_search`,
 - a concurrency ladder of 1/2/4/8/16/32/64 agents issuing `list_files`.
 
-Each scenario reports count, min, p50, p95, p99, max and throughput. The
-ladder records ok / rejected / failed separately: **configured caps**
-(agents 8, calls 8, HTTP in-flight 8) are policy, and rejections beyond them
-are reported, not hidden or tuned away. Peak RSS and CPU seconds are sampled
-from `/proc` on Linux; other platforms report null.
+Each scenario reports count, min, p50, p95, p99 and max. p95 and p99 use
+nearest-rank on the sorted samples. The concurrency
+ladder also records requests per second and ok / rejected / failed separately:
+**configured caps** (agents 8, calls 8, HTTP in-flight 8) are policy, and
+rejections beyond them are reported, not hidden or tuned away. Peak RSS and
+CPU seconds are sampled from `/proc` on Linux; other platforms report null.
 
 ## Competitive comparison
 
-`tests/competitive.py` (job `competitive` in the same workflow) runs Obot,
-Docker MCP Gateway and Bifrost on the same runner against the **same upstream
-stdio server** (`tests/echo_server.py`), same Streamable HTTP client and
-payloads, three trials, pinned tags with recorded image digests. Products that
-cannot be started or configured are recorded as `blocked` with the reason and
-a reproduction procedure; no number is invented for them.
+`tests/competitive.py` (job `competitive-evaluation` in the same workflow)
+runs Obot, Docker MCP Gateway and Bifrost on the same runner against the
+**same upstream MCP server** (`tests/echo_server.py`, Streamable HTTP in the
+`eval-upstream` container), same Streamable HTTP client and payloads, three
+trials, pinned tags with recorded image digests. Docker `MemUsage` readings
+before and after each trial are recorded as `idle_rss_kib` and
+`post_trial_rss_kib`; they are not peak RSS samples. Products that cannot be
+started or configured are recorded as `blocked` with the reason and a
+reproduction procedure; no number is invented for them.
 
 Fairness rules: Bifrost's published microsecond figures are for mocked LLM
 calls, not MCP tool calls; ContextForge's published RPS figures are SLA
@@ -54,5 +58,5 @@ python -m pip install httpx
 AMCP_EVAL_OUT=evaluation-results/local python tests/evaluation.py -v
 ```
 
-or dispatch the Evaluations workflow on GitHub; the runner specs (public
-ubuntu-latest: 4 vCPU, 16 GB) are recorded in each report.
+or dispatch the Evaluations workflow on GitHub; the runner details (public
+ubuntu-latest, 4 vCPU) are recorded in each report.

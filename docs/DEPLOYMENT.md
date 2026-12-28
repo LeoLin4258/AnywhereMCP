@@ -10,7 +10,8 @@ Source-build compatibility vs binary packaging are kept separate
 
 | Path | Platform | Status | Where |
 | --- | --- | --- | --- |
-| Offline bundle + `install.sh` (install/rollback, SHA256) | Linux x86-64, glibc ≥ 2.39 | current, recommended Linux install | `packaging/install.sh`, `docs/linux.md` |
+| One-line Linux installer (SHA256 verified, rollback) | Linux x86-64, glibc ≥ 2.39 | current, recommended Linux install; verified against v1.0.0 | `packaging/install-web.sh`, `README.md` |
+| Offline bundle + `install.sh` (install/rollback, SHA256) | Linux x86-64, glibc ≥ 2.39 | current; offline install and rollback | `packaging/install.sh`, `docs/linux.md` |
 | systemd user service (NoNewPrivileges, UMask 0077, control-group kill) | Linux | current, always-on option | `packaging/anywheremcp.service` |
 | supervisor program (stopasgroup/killasgroup) | Linux/POSIX | current alternative to systemd | `packaging/supervisor.conf` |
 | Bundle builder | Linux x86-64 only | maintainer tool, not a user path | `packaging/linux.py` |
@@ -26,13 +27,18 @@ Source-build compatibility vs binary packaging are kept separate
   job isolation (`src/container.rs`, unix socket; Linux/macOS with Docker).
   Do not advertise a Docker deployment.
 
+## Prepared but not live
+
+| Path | Platform | Status | Where |
+| --- | --- | --- | --- |
+| One-line installer scripts for Windows, macOS and Linux ARM64 | Windows, macOS, Linux ARM64 | scripts resolve the latest release and verify SHA256; v1.0.0 publishes no release asset for these targets | `packaging/install-web.sh`, `packaging/install-web.ps1` |
+| npm installer wrapper (`npm i -g anywheremcp`) | any with Node | wrapper and 3-OS smoke jobs green; not published because the repository has no `NPM_TOKEN` secret (#5, D5) | `npm/`, `.github/workflows/release.yml` |
+
 ## Arriving in v2.0.0 (approved 2026-12-26)
 
 | Path | Platform | Issue |
 | --- | --- | --- |
-| Desktop console (Tauri v2, tray, auto-key) — primary local console | Windows, macOS, Linux | #1 (D1), #9 (D9) |
-| One-liner installers: curl\|sh and irm\|iex, verified downloads | Linux, macOS, Windows | #4 (D4) |
-| npm installer wrapper (`npm i -g anywheremcp`) | any with Node | #5 (D5) |
+| Desktop console (Tauri v2, tray, auto-key), primary local console | Windows, macOS, Linux | #1 (D1), #9 (D9) |
 | Browser-served console, PWA and Python tray removed | — | #2 (D2), breaking |
 
 ## Arriving in v2.1.0
@@ -42,10 +48,17 @@ Source-build compatibility vs binary packaging are kept separate
 
 ## Platform notes
 
-- State directory: 0700/0600 on Unix; on Windows protect
+- Current release: v1.0.0 publishes only the Linux x86-64 offline bundle and
+  source zip. The release workflow defines assets for the other targets for
+  future tags; build from source today.
+- State directory: on Unix, `init` creates it as 0700 and writes
+  `config.toml` and `admin.key` as 0600; startup tightens the directory and
+  those files plus `service.env`. On Windows protect
   `%USERPROFILE%\.anywheremcp` with NTFS ACLs (hardening helper is P0 backlog).
-- Headless/VPS administration after v2.0.0: the CLI (full admin surface);
-  phone approvals via Telegram/WhatsApp/webhook/ntfy unchanged.
-- Every row above is verified by the Checks matrix, the dedicated tests
-  (`tests/service.py`, `tests/installable.py`, `tests/tray.py`) or a linked
-  run; planned rows are labelled as such and prove themselves in D9.
+- Headless/VPS administration after v2.0.0: use the CLI where it covers the
+  task or call the loopback owner API directly; phone approvals via
+  Telegram/WhatsApp/webhook/ntfy unchanged.
+- Current paths are verified by the Checks matrix, the install smoke job,
+  the dedicated tests (`tests/service.py`, `tests/installable.py`,
+  `tests/tray.py`) or a linked run; prepared and planned rows are labelled
+  and prove themselves through their linked gates (D5, D9).

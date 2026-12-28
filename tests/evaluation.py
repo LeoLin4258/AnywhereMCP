@@ -9,6 +9,7 @@ enforcement, not throughput.
 
 import csv
 import json
+import math
 import os
 import platform
 import statistics
@@ -30,13 +31,17 @@ def stats(latencies):
     if not latencies:
         return {}
     ordered = sorted(latencies)
-    quant = statistics.quantiles(ordered, n=100) if len(ordered) >= 2 else ordered
+
+    def nearest_rank(percent):
+        index = max(0, math.ceil(percent / 100 * len(ordered)) - 1)
+        return ordered[min(index, len(ordered) - 1)]
+
     return {
         "count": len(ordered),
         "min_ms": round(ordered[0], 3),
         "p50_ms": round(statistics.median(ordered), 3),
-        "p95_ms": round(quant[94], 3) if len(quant) >= 95 else round(ordered[-1], 3),
-        "p99_ms": round(quant[98], 3) if len(quant) >= 99 else round(ordered[-1], 3),
+        "p95_ms": round(nearest_rank(95), 3),
+        "p99_ms": round(nearest_rank(99), 3),
         "max_ms": round(ordered[-1], 3),
     }
 
@@ -245,6 +250,7 @@ class Evaluation(unittest.TestCase):
                 rejected=rejected,
                 failed=failed,
             )
+            self.assertEqual(failed, 0, f"failed requests at concurrency {concurrency}")
         stop.set()
         sampler.join(timeout=2)
         cpu_after = cpu_seconds(h.proc.pid)

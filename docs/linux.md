@@ -4,6 +4,21 @@ The offline package requires glibc 2.39 or newer on x86-64 Linux. The console is
 Model servers, Git, Docker and browser dependencies are separate optional
 programs. Compile from source on other platforms.
 
+## Install the latest release
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/farrashaykar/AnywhereMCP/main/packaging/install-web.sh | sh
+```
+
+The script resolves the latest release from the GitHub redirect, downloads the
+Linux x86-64 bundle and its SHA-256 manifest, verifies the bundle and runs its
+`install.sh`. To switch back after a later update, run the same script with
+`rollback`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/farrashaykar/AnywhereMCP/main/packaging/install-web.sh | sh -s rollback
+```
+
 ## Make or install the bundle
 
 To create a bundle from source, build the web assets, run
@@ -26,9 +41,12 @@ anywheremcp doctor
 anywheremcp start
 ```
 
-The default state is `~/.anywheremcp`. Fetch the owner credential in a
-second terminal with `anywheremcp admin-key`. Follow the [connection
-guide](access.md). Stop the foreground process before using a user service.
+The default state is `~/.anywheremcp`. On Unix, `init` creates the state
+directory as 0700 and writes `config.toml` and `admin.key` as 0600; startup
+tightens the directory and those files plus `service.env`. Fetch the owner
+credential in a second terminal with `anywheremcp admin-key`. Follow the
+[connection guide](access.md). Stop the foreground process before using a
+user service.
 
 ## Optional systemd user service
 
@@ -42,10 +60,10 @@ systemctl --user enable --now anywheremcp.service
 systemctl --user status anywheremcp.service
 ```
 
-Put optional environment settings in `~/.anywheremcp/service.env` with
-mode 0600, or run `anywheremcp secret set NAME` to store a value with a hidden
-prompt. A foreground `start` reads the same file, so the helper works without
-systemd. Restart the service after changes. Use
+Put optional environment settings in `~/.anywheremcp/service.env` (mode 0600;
+startup tightens it), or run `anywheremcp secret set NAME` to store a value
+with a hidden prompt. A foreground `start` reads the same file, so the helper
+works without systemd. Restart the service after changes. Use
 `systemctl --user disable --now anywheremcp.service` to stop it.
 A user service may stop when you sign out, depending on host configuration.
 
@@ -67,8 +85,10 @@ reviewed those credentials and rules.
 
 Obtain the expected public key fingerprint separately from the person
 distributing the build. A key delivered with the files can check consistency
-but cannot independently establish who produced them. Run from the download
-directory with OpenSSL 3 and the listed files present.
+but cannot independently establish who produced them. Version 1.0.0 uses a
+one-time handoff key; later releases use the maintained key in
+[release-key.md](release-key.md). Run from the download directory with OpenSSL
+3 and the listed files present.
 
 ```sh
 openssl pkeyutl -verify -rawin -pubin -inkey AnywhereMCP-1.0.0-public.pem \

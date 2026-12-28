@@ -92,9 +92,10 @@ unchanged model ID. **Clear index** preserves notes. A later semantic
 search can index them again.
 
 Retention defaults to 0 days, which keeps entries until deletion. A positive
-value applies to notes and handoffs on save, at startup and every minute.
-Export first if necessary. JSON exports are unencrypted. Common token
-formats are rejected on save, but the filter cannot recognize every secret.
+value prunes older notes and handoffs when settings are saved, at startup and
+every minute. Export first if necessary. JSON exports are unencrypted. Common
+token formats are rejected on save, but the filter cannot recognize every
+secret.
 
 ## CLI
 
@@ -110,5 +111,5 @@ anywheremcp index --clear
 
 To change settings headlessly, save the `settings` object from
 `anywheremcp models` as JSON, edit it and run `anywheremcp models settings.json`.
-Use the exact base URL returned by the provider listing. Each CLI chat
-invocation starts a separate conversation.
+Use the exact base URL from the `endpoints` object returned by
+`anywheremcp models`. Each CLI chat invocation starts a separate conversation.

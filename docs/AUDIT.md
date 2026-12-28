@@ -1,7 +1,7 @@
 # Repository audit
 
 Baseline: `main` @ `2403609` (2026-12-26). Line numbers refer to that revision.
-Update 2026-12-28: gaps 1 to 4 below are fixed on main (P0.1 to P0.4, commits `364a98a` to `8a9a396`); see `docs/ROADMAP.md` and `docs/RELIABILITY.md`. This page stays as the baseline audit.
+Update 2026-12-28: gaps 1 to 4 below and the P0.5 workflow panic and P0.6 dead admin ops are fixed on main (P0.1 to P0.4 in `364a98a` to `8a9a396`; P0.5 and P0.6 in `88b04f1`); see `docs/ROADMAP.md` and `docs/RELIABILITY.md`. This page stays as the baseline audit.
 Method: full read of all Rust modules, both SQL schemas, the Svelte console and
 the Python suite, plus three independent research passes. **No test was executed
 as part of this audit**; test names below are existing coverage, and executed

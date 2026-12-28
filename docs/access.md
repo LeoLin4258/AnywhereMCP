@@ -166,7 +166,8 @@ an external deployment can still complete. Verify those systems directly.
 2. Select **Unlock gateway** or run `anywheremcp unlock`. Access stays paused.
 3. Review policy, issue fresh credentials and update mapped OAuth and chat
    tokens. Choose **Resume** or run `anywheremcp resume` when ready.
-4. Re-enable only the channels, native connectors and schedules you still want.
+4. Re-enable only the channels and native connectors you still need, and
+   recreate the schedules you still want.
 
 ## Use an OAuth authorization server
 

@@ -55,7 +55,7 @@ The `competitive-evaluation` job runs Docker MCP Gateway, Bifrost and Obot on th
 | Docker MCP Gateway (`docker/mcp-gateway@sha256:bae58d80...`) | blocked | | | | | 9,812 KiB |
 | Obot (`ghcr.io/obot-platform/obot:v0.30.0`) | blocked | | | | | |
 
-Docker `MemUsage` immediately after each Bifrost trial was 180,019 KiB for all three trials in this run, below the idle sample of 204,083 KiB. The harness records the post-trial Docker reading as `peak_rss_kib`; raw values are kept as recorded.
+Docker `MemUsage` immediately after each Bifrost trial was 180,019 KiB for all three trials in this run, below the idle sample of 204,083 KiB. This earlier run recorded that post-trial reading as `peak_rss_kib`; raw values are kept as recorded. The harness now writes `post_trial_rss_kib` and states in the report that idle and post-trial readings are Docker `stats --no-stream` values, not peaks.
 
 Docker MCP Gateway started, resolved the `echo` tool through the upstream and answered tool calls in 1.34 and 1.31 ms according to its container log. It is marked blocked because the concurrent `tools/list` step failed with a client `ReadTimeout`; no three-trial latency set exists for it yet. Reproduce with `python tests/competitive.py -v`.
 
@@ -72,7 +72,7 @@ Fairness: rivals proxy the identical HTTP upstream, and the echo tool name is re
 
 ## Method
 
-- Latency per scenario reports p50, p95, p99, min and max from the recorded samples. Tool errors are detected at the JSON-RPC result level (`isError`) and in `structuredContent`, so an error reply is never counted as a successful call.
+- Latency per scenario reports p50, p95, p99, min and max from the recorded samples. p50 is the median; p95 and p99 use nearest-rank, so they stay within the sample range. Earlier runs used `statistics.quantiles` exclusive extrapolation, which could report p99 above the sample max. Tool errors are detected at the JSON-RPC result level (`isError`) and in `structuredContent`, so an error reply is never counted as a successful call.
 - File reads and writes cover 1 KB and 100 KB. The gateway caps text reads at 128 KiB by design. The 1 MB and 10 MB scenarios are named `read_file_*_over_cap`; they record how long the refusal takes, not a transfer. No large-file throughput claim is made.
 - The concurrency ladder runs 1, 2, 4, 8, 16, 32 and 64 workers with 200 requests each. Successful, rejected and failed requests are counted separately next to the configured caps.
 - Resource cost is the peak RSS and CPU seconds of the gateway process sampled during the ladder. For containers it is Docker's `MemUsage` reading, converted to KiB.
@@ -98,7 +98,7 @@ Soak testing is separate: dispatch the **Soak** workflow for the CI run (default
 - Evaluation job: green on run `52163507518`; numbers above.
 - Competitive job: green, with Bifrost measured and Docker MCP Gateway and Obot blocked for the reasons above.
 - Soak: the first long CI soak, run [52165444543](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52165444543) on commit `e17fa53`, failed after 2 minutes. The cause was a test bug: `tests/soak.py` issued a read-only token and then asserted that `write_file` succeeded. Fixed in `ab5c0d4` (issue the token with `--write`) and `1276a0b` (resume approvals through `structuredContent` and restore allow rules each cycle). A 1 minute validation run [52197387933](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52197387933) on `1276a0b` passed: 106 cycles, 21 restarts, 6 hard kills, 106 RSS samples, peak RSS 11,892 KiB, raw file [`soak-1m.json`](evaluation/2026-12-28-1276a0b/soak-1m.json). Slope is reported for review only.
-- The 360 minute CI run [52197806545](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52197806545) on `1276a0b` started 2026-12-28T00:50:37Z and was cancelled at the 360 minute job ceiling before `tests/soak.py` wrote a report (the script started 54 seconds after the job, so its 360 minute deadline fell after the job limit). The workflow now defaults to 350 minutes, rejects inputs above 355 before the job starts, and `tests/soak.py` defaults to 350. A replacement 350 minute run [52243092379](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52243092379) on `fe065b8` was dispatched 2026-12-28T06:53:13Z and is in progress; its result replaces this entry. The 24 hour procedure remains self-hosted.
+- The 360 minute CI run [52197806545](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52197806545) on `1276a0b` started 2026-12-28T00:50:37Z and was cancelled at the 360 minute job ceiling before `tests/soak.py` wrote a report (the script started 54 seconds after the job, so its 360 minute deadline fell after the job limit). The workflow now defaults to 350 minutes, rejects inputs above 350 before the job starts, and `tests/soak.py` defaults to 350. A replacement 350 minute run [52243092379](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52243092379) on `fe065b8` was dispatched 2026-12-28T06:53:13Z and is in progress; its result replaces this entry. The 24 hour procedure remains self-hosted.
 
 ## Naming history
 

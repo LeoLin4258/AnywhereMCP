@@ -39,17 +39,21 @@ async function main() {
   if (hash !== line.split(' ')[0]) throw new Error('checksum verification failed');
   fs.mkdirSync(vendor, { recursive: true });
   if (asset.endsWith('.tar.gz')) {
-    const archive = path.join(os.tmpdir(), `anywheremcp-${version}.tar.gz`);
-    fs.writeFileSync(archive, buffer);
-    const extracted = fs.mkdtempSync(path.join(os.tmpdir(), 'anywheremcp-'));
-    const tar = spawnSync('tar', ['-xzf', archive, '-C', extracted], { stdio: 'inherit' });
-    if (tar.status !== 0) throw new Error('bundle extraction failed');
-    fs.copyFileSync(
-      path.join(extracted, `AnywhereMCP-${version}-linux-x86_64`, 'anywheremcp'),
-      target,
-    );
-    fs.rmSync(extracted, { recursive: true, force: true });
-    fs.rmSync(archive, { force: true });
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'anywheremcp-'));
+    try {
+      const archive = path.join(temp, `anywheremcp-${version}.tar.gz`);
+      fs.writeFileSync(archive, buffer);
+      const extracted = path.join(temp, 'extracted');
+      fs.mkdirSync(extracted);
+      const tar = spawnSync('tar', ['-xzf', archive, '-C', extracted], { stdio: 'inherit' });
+      if (tar.status !== 0) throw new Error('bundle extraction failed');
+      fs.copyFileSync(
+        path.join(extracted, `AnywhereMCP-${version}-linux-x86_64`, 'anywheremcp'),
+        target,
+      );
+    } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
   } else {
     fs.writeFileSync(target, buffer);
   }

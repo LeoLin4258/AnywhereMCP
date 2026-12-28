@@ -133,7 +133,7 @@ def start_docker_gateway():
 
 
 def start_bifrost():
-    image = "maximhq/bifrost:latest"
+    image = "maximhq/bifrost:v2.9.2"
     reference = digest(image)
     vk = f"sk-bf-{TOKEN}"
     config = HERE / "competitive-bifrost.json"
@@ -252,8 +252,9 @@ def measure(base, headers):
         except httpx.HTTPError as exc:
             raise Blocked(f"tools/call failed: {exc!r}") from exc
         lat.append(1000 * (perf_counter() - began))
-        if "result" not in parse_reply(call):
-            raise Blocked(f"tools/call rejected: {call.text[:200]}")
+        body = parse_reply(call)
+        if "result" not in body or body["result"].get("isError"):
+            raise Blocked(f"tools/call rejected or errored: {call.text[:200]}")
     with ThreadPoolExecutor(8) as pool:
         began = perf_counter()
         try:
@@ -264,6 +265,9 @@ def measure(base, headers):
             raise Blocked(f"concurrent tools/list failed: {exc!r}") from exc
         elapsed = perf_counter() - began
     client.close()
+    bad = {code: codes.count(code) for code in sorted(set(codes)) if code != 200}
+    if bad:
+        raise Blocked(f"concurrent tools/list returned non-200 status counts: {bad}")
     return {
         "initialize_ms": round(init_ms, 3),
         "tool_call": {
@@ -300,7 +304,7 @@ class Competitive(unittest.TestCase):
                             trial = measure(base, headers)
                         except (httpx.HTTPError, ValueError, KeyError) as exc:
                             raise Blocked(f"measurement failed: {exc}") from exc
-                        trial["peak_rss_kib"] = container_rss_kib(name)
+                        trial["post_trial_rss_kib"] = container_rss_kib(name)
                         entry["trials"].append(trial)
                     entry["status"] = "measured"
                 except Blocked as exc:
@@ -323,6 +327,7 @@ class Competitive(unittest.TestCase):
             "transport": "Streamable HTTP",
             "trials": TRIALS,
             "fairness": "Competitors proxy the identical upstream; the echo tool is resolved from each gateway's tools/list because Bifrost prefixes client names (eval-echo). AnywhereMCP's own overhead is measured separately in evaluation.py with native workspace tools; cross-product figures are indicative until an adapter exposes the same upstream through AnywhereMCP.",
+            "memory_sampling": "idle_rss_kib and post_trial_rss_kib are Docker stats --no-stream readings, not peak values",
             "products": results,
         }
         (out / "competitive.json").write_text(json.dumps(report, indent=2) + "\n")

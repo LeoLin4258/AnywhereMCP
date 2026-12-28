@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       minutes:
-        description: Soak duration in minutes (default 350; max 355 so build and artifact upload fit inside the 360 minute job ceiling)
+        description: Soak duration in minutes (default 350; max 350 so build and artifact upload fit inside the 360 minute job ceiling)
         default: '350'
 permissions:
   contents: read
@@ -16,8 +16,8 @@ jobs:
         env:
           MINUTES: ${{ inputs.minutes }}
         run: |
-          if ! [[ "$MINUTES" =~ ^[0-9]+$ ]] || [ "$MINUTES" -lt 1 ] || [ "$MINUTES" -gt 355 ]; then
-            echo "minutes must be an integer from 1 to 355 so the job finishes inside the 360 minute ceiling" >&2
+          if ! [[ "$MINUTES" =~ ^[0-9]+$ ]] || [ "$MINUTES" -lt 1 ] || [ "$MINUTES" -gt 350 ]; then
+            echo "minutes must be an integer from 1 to 350 so the job finishes inside the 360 minute ceiling" >&2
             exit 1
           fi
       - uses: actions/checkout@v4
