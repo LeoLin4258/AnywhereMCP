@@ -193,6 +193,14 @@ class Gateway(unittest.TestCase):
                 self.client.post(self.endpoint, json={}, headers=header).status_code,
                 403,
             )
+            self.assertEqual(
+                self.client.post(
+                    self.base + "/api/state",
+                    json={},
+                    headers={"Authorization": "Bearer " + self.admin, **header},
+                ).status_code,
+                403,
+            )
         self.assertEqual(
             self.client.get(self.endpoint.replace("/mcp", "/")).status_code, 404
         )
@@ -218,6 +226,15 @@ class Gateway(unittest.TestCase):
             sum(
                 e["actor"] == "Unknown"
                 and e["operation"] == "mcp/request"
+                and e["outcome"] == "forbidden"
+                for e in events
+            ),
+            2,
+        )
+        self.assertEqual(
+            sum(
+                e["actor"] == "Unknown"
+                and e["operation"] == "admin/state"
                 and e["outcome"] == "forbidden"
                 for e in events
             ),
