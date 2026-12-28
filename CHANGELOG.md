@@ -27,6 +27,10 @@
 - On Unix, `init` writes the state directory as 0700 and `config.toml` and
   `admin.key` as 0600. Startup tightens those modes and `service.env` on
   existing state directories created by older builds.
+- The one-line installers resolve the latest release from the GitHub release
+  redirect instead of the rate-limited API and fall back to the API only if
+  that fails. The install smoke job sets `AMCP_VERSION` so it does not depend
+  on GitHub availability.
 
 ## 1.0.0
 

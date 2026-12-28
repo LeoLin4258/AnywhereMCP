@@ -1,6 +1,6 @@
 # Working on the gateway
 
-Start with [a local request](../README.md#try-a-read-request) and the
+Start with [a local request](../README.md#quickstart) and the
 [contribution checks](../CONTRIBUTING.md). The small interactive example
 in [index.html](index.html) works offline. Open it from the extracted source
 folder. A static host can serve this documentation directory without access

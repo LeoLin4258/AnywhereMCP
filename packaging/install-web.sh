@@ -26,6 +26,12 @@ fi
 
 version="${AMCP_VERSION:-}"
 if [ -z "$version" ]; then
+  version=$(curl -fsSI "https://github.com/$repo/releases/latest" 2>/dev/null |
+    tr -d '\r' |
+    sed -n 's/^[Ll]ocation:[[:space:]]*.*\/releases\/tag\/v\([^[:space:]]*\)$/\1/p' |
+    head -n 1 || true)
+fi
+if [ -z "$version" ]; then
   version=$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\([^"]*\)".*/\1/p')
 fi
 [ -n "$version" ] || { echo "Cannot resolve latest release version." >&2; exit 1; }

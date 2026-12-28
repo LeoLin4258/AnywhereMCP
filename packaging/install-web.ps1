@@ -19,6 +19,19 @@ $base = $env:AMCP_RELEASE_BASE
 if (-not $base) { $base = "https://github.com/$repo/releases/latest/download" }
 $version = $env:AMCP_VERSION
 if (-not $version) {
+  try {
+    $page = Invoke-WebRequest -UseBasicParsing "https://github.com/$repo/releases/latest"
+    $final = if ($page.BaseResponse.ResponseUri) {
+      $page.BaseResponse.ResponseUri.AbsoluteUri
+    } else {
+      $page.BaseResponse.RequestMessage.RequestUri.AbsoluteUri
+    }
+    if ($final -match '/releases/tag/v([^/?#]+)$') { $version = $Matches[1] }
+  } catch {
+    $version = $null
+  }
+}
+if (-not $version) {
   $version = (Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest").tag_name -replace '^v', ''
 }
 $asset = "AnywhereMCP-$version-windows-x86_64.exe"

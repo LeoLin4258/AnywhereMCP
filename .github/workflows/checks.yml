@@ -104,9 +104,10 @@ jobs:
       - name: Stage release layout
         shell: bash
         run: |
+          version=$(python -c "import tomllib;print(tomllib.load(open('Cargo.toml','rb'))['package']['version'])")
+          echo "AMCP_VERSION=$version" >> "$GITHUB_ENV"
           mkdir -p release-dir
           if [[ "$RUNNER_OS" == "Windows" ]]; then
-            version=$(python -c "import tomllib;print(tomllib.load(open('Cargo.toml','rb'))['package']['version'])")
             cp target/release/anywheremcp.exe "release-dir/AnywhereMCP-$version-windows-x86_64.exe"
             cp packaging/install-web.ps1 release-dir/
           else
