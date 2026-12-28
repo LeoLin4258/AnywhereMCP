@@ -1,0 +1,53 @@
+name: Build macOS ARM64 asset
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version to build (without v), for example 1.0.1"
+        required: true
+        default: "1.0.1"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: npm ci --prefix web
+      - run: npm run build --prefix web
+
+      - run: rustup update stable --no-self-update
+      - run: rustup default stable
+      - run: rustup target add aarch64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-arm64-cross
+
+      - run: cargo build --release --locked --target aarch64-apple-darwin
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          version="${{ inputs.version }}"
+          mkdir -p dist
+          cp target/aarch64-apple-darwin/release/anywheremcp "dist/AnywhereMCP-${version}-macos-arm64"
+          file "dist/AnywhereMCP-${version}-macos-arm64"
+          lipo -info "dist/AnywhereMCP-${version}-macos-arm64"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos-arm64
+          path: dist/
