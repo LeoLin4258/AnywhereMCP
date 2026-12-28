@@ -94,9 +94,9 @@ impl Config {
     pub fn load(home: &Path) -> Result<Self> {
         let content =
             fs::read_to_string(home.join("config.toml")).context("Run anywheremcp init first")?;
+        Self::protect(home)?;
         let cfg: Self = toml::from_str(&content)?;
         cfg.check(home)?;
-        Self::protect(home)?;
         Ok(cfg)
     }
 
@@ -106,7 +106,7 @@ impl Config {
             private_mode(home, 0o700)?;
             for name in ["config.toml", "admin.key", "service.env"] {
                 let path = home.join(name);
-                if path.is_file() {
+                if fs::symlink_metadata(&path).is_ok_and(|meta| meta.is_file()) {
                     private_mode(&path, 0o600)?;
                 }
             }
@@ -175,5 +175,25 @@ mod tests {
             assert_eq!(mode(&home.join("admin.key")), 0o600);
             assert_eq!(mode(&home.join("config.toml")), 0o600);
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_tightens_before_config_errors_and_skips_symlinks() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let (root, home, config) = setup();
+        config.init(&home).unwrap();
+        let outside = root.path().join("outside.env");
+        fs::write(&outside, "AMCP_TEST=1\n").unwrap();
+        fs::set_permissions(&outside, fs::Permissions::from_mode(0o644)).unwrap();
+        symlink(&outside, home.join("service.env")).unwrap();
+        fs::set_permissions(&home, fs::Permissions::from_mode(0o755)).unwrap();
+        fs::set_permissions(home.join("admin.key"), fs::Permissions::from_mode(0o644)).unwrap();
+        fs::write(home.join("config.toml"), "not valid toml").unwrap();
+        assert!(Config::load(&home).is_err());
+        let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&home), 0o700);
+        assert_eq!(mode(&home.join("admin.key")), 0o600);
+        assert_eq!(mode(&outside), 0o644);
     }
 }

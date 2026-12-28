@@ -1,6 +1,7 @@
 """RFC 9728 discovery and RFC 7662 resource-server checks against a local issuer."""
 
 import base64
+import concurrent.futures
 import json
 import threading
 import time
@@ -15,6 +16,9 @@ class OAuth(unittest.TestCase):
     def test_bound_issuer(self):
         seen = []
         claims = {}
+        slow_lock = threading.Lock()
+        slow_state = {"count": 0}
+        slow_arrived = threading.Event()
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -31,10 +35,19 @@ class OAuth(unittest.TestCase):
                 ):
                     self.send_error(401)
                     return
-                seen.append(body["token"][0])
+                token = body["token"][0]
+                seen.append(token)
+                response = claims
+                if token == "slow":
+                    with slow_lock:
+                        slow_state["count"] += 1
+                        if slow_state["count"] == 8:
+                            slow_arrived.set()
+                    time.sleep(1.0)
+                    response = {**claims, "active": False}
                 self.send_response(200)
                 self.end_headers()
-                self.wfile.write(json.dumps(claims).encode())
+                self.wfile.write(json.dumps(response).encode())
 
         server = self.enterContext(ThreadingHTTPServer(("127.0.0.1", 0), Handler))
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -108,9 +121,16 @@ class OAuth(unittest.TestCase):
         tools = request().json()["result"]["tools"]
         self.assertNotIn("write_file", [t["name"] for t in tools])
         self.assertIn("list_files", [t["name"] for t in tools])
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            slow = [pool.submit(request, "slow") for _ in range(8)]
+            self.assertTrue(slow_arrived.wait(5), "slow introspection never arrived")
+            fast = request()
+            slow_results = [future.result() for future in slow]
+        self.assertEqual(fast.status_code, 200)
+        self.assertTrue(all(result.status_code == 401 for result in slow_results))
         h.cli("revoke", grant["id"])
         self.assertEqual(request().status_code, 401)
-        self.assertEqual(set(seen), {"external"})
+        self.assertEqual(set(seen), {"external", "slow"})
 
 
 if __name__ == "__main__":

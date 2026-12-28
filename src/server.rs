@@ -77,14 +77,6 @@ async fn endpoint(
             .audit("Unknown", "mcp/request", "forbidden");
         return StatusCode::FORBIDDEN.into_response();
     }
-    let Ok(_slot) = app.slots.try_acquire() else {
-        let _ = app
-            .db
-            .lock()
-            .await
-            .audit("Unknown", "mcp/request", "rate_limited");
-        return StatusCode::TOO_MANY_REQUESTS.into_response();
-    };
     let oauth = app
         .oauth
         .as_ref()
@@ -108,6 +100,14 @@ async fn endpoint(
         )
             .into_response();
     }
+    let Ok(_slot) = app.slots.try_acquire() else {
+        let _ = app
+            .db
+            .lock()
+            .await
+            .audit("Unknown", "mcp/request", "rate_limited");
+        return StatusCode::TOO_MANY_REQUESTS.into_response();
+    };
     match mcp::rpc(&app, token, request).await {
         Some(v) => Json(v).into_response(),
         None => StatusCode::ACCEPTED.into_response(),
