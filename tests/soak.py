@@ -50,6 +50,12 @@ class Soak(unittest.TestCase):
 
         while time.monotonic() < deadline:
             cycles += 1
+            policy = h.owner()["policy"]
+            policy["rules"]["list_files"] = "allow"
+            policy["rules"]["read_file"] = "allow"
+            policy["rules"]["write_file"] = "allow"
+            policy["rules"]["memory_save"] = "allow"
+            h.owner("policy", **policy)
             for i in range(20):
                 self.assertFalse(call("list_files")["isError"])
                 self.assertFalse(call("read_file", path="soak.txt")["isError"])
@@ -64,14 +70,15 @@ class Soak(unittest.TestCase):
                 for note_id in notes[:100]:
                     h.owner("forget", id=note_id)
                 notes = notes[100:]
+            policy = h.owner()["policy"]
             policy["rules"]["list_files"] = "ask"
             h.owner("policy", **policy)
             pending = call("list_files")
-            rid = pending["id"]
+            rid = pending["structuredContent"]["id"]
             h.owner("approve", id=rid)
-            self.assertIn("entries", call("approval_resume", id=rid))
-            policy["rules"]["list_files"] = "allow"
-            h.owner("policy", **policy)
+            self.assertIn(
+                "entries", call("approval_resume", id=rid)["structuredContent"]
+            )
             state = h.owner()
             self.assertLessEqual(len(state["approvals"]), 32)
             self.assertLessEqual(len(state["history"]["runs"]), 100)
