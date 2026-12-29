@@ -80,6 +80,31 @@ fn allowed_operation(op: &str) -> bool {
     OWNER_OPERATIONS.contains(&op)
 }
 
+enum InstanceLock {
+    Held(fs::File),
+    AlreadyRunning,
+    Skipped,
+}
+
+fn acquire_instance_lock(home: &Path) -> InstanceLock {
+    if !home.is_dir() {
+        return InstanceLock::Skipped;
+    }
+    let Ok(file) = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(home.join("desktop.lock"))
+    else {
+        return InstanceLock::Skipped;
+    };
+    match file.try_lock() {
+        Ok(()) => InstanceLock::Held(file),
+        Err(_) => InstanceLock::AlreadyRunning,
+    }
+}
+
 fn navigation_allowed(url: &Url) -> bool {
     match (url.scheme(), url.host_str()) {
         ("tauri", Some("localhost")) => true,
@@ -456,6 +481,14 @@ fn main() {
         std::process::exit(if status["ready"] == true { 0 } else { 1 });
     }
 
+    let _instance_lock = match acquire_instance_lock(&default_home()) {
+        InstanceLock::AlreadyRunning => {
+            eprintln!("AnywhereMCP is already running.");
+            return;
+        }
+        lock => lock,
+    };
+
     tauri::Builder::default()
         .setup(|app| {
             let state = Arc::new(DesktopState::load());
@@ -476,7 +509,7 @@ fn main() {
                     )
                 })?;
             WebviewWindowBuilder::from_config(app, &window_config)?
-                .on_navigation(|url| navigation_allowed(url))
+                .on_navigation(navigation_allowed)
                 .on_new_window(|_, _| -> NewWindowResponse<tauri::Wry> { NewWindowResponse::Deny })
                 .build()?;
 
@@ -616,6 +649,27 @@ mod tests {
         assert!(!csp.contains("unsafe-eval"), "{csp}");
         assert!(!csp.contains("script-src 'unsafe"), "{csp}");
         assert_eq!(raw["app"]["windows"][0]["create"], Value::Bool(false));
+    }
+
+    #[test]
+    fn instance_lock_is_exclusive() {
+        let root = temp_dir("lock");
+        let first = acquire_instance_lock(&root);
+        assert!(matches!(&first, InstanceLock::Held(_)));
+        assert!(matches!(
+            acquire_instance_lock(&root),
+            InstanceLock::AlreadyRunning
+        ));
+        drop(first);
+        assert!(matches!(
+            acquire_instance_lock(&root),
+            InstanceLock::Held(_)
+        ));
+        assert!(matches!(
+            acquire_instance_lock(&root.join("missing")),
+            InstanceLock::Skipped
+        ));
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
