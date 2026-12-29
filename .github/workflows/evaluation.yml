@@ -51,3 +51,41 @@ jobs:
         with:
           name: competitive-evaluation-results
           path: evaluation-results/competitive
+  desktop-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential libxdo-dev libssl-dev xvfb xauth x11-utils
+      - run: npm ci --prefix web
+      - run: npm run build --prefix web
+      - run: rustup update stable --no-self-update
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: desktop-evaluation
+          workspaces: desktop/src-tauri -> target
+      - run: cargo build --release --manifest-path desktop/src-tauri/Cargo.toml --locked
+      - name: Desktop startup and idle memory
+        run: |
+          if command -v dbus-run-session >/dev/null 2>&1; then
+            dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" python desktop/evaluate.py desktop/src-tauri/target/release/anywheremcp-desktop --trials 3 --idle-seconds 3 --out desktop-evaluation/desktop.json
+          else
+            xvfb-run -a -s "-screen 0 1440x900x24" python desktop/evaluate.py desktop/src-tauri/target/release/anywheremcp-desktop --trials 3 --idle-seconds 3 --out desktop-evaluation/desktop.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-evaluation-results
+          path: desktop-evaluation
