@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Portal Depth: Blue Current</title>
+  <desc id="desc">Deep navy tile, cobalt arch, ice inner, neon lime token.</desc>
+  <rect width="512" height="512" rx="118" fill="#071322"/>
+  <rect x="10" y="10" width="492" height="492" rx="108" fill="none" stroke="#1B3656" stroke-width="3"/>
+  <path d="M132 380 V252 C132 174 186 124 256 124 C326 124 380 174 380 252 V380" fill="none" stroke="#4F8CFF" stroke-width="38" stroke-linecap="round"/>
+  <path d="M190 380 V270 C190 220 218 190 256 190 C294 190 322 220 322 270 V380" fill="none" stroke="#EAF4FF" stroke-width="30" stroke-linecap="round"/>
+  <circle cx="256" cy="326" r="22" fill="#B8FF4D"/>
+</svg>

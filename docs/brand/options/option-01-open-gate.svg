@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Open Gate A</title>
+  <desc id="desc">Arch A with a mint pass bar and live dot.</desc>
+  <rect width="512" height="512" rx="118" fill="#0C1612"/>
+  <rect x="10" y="10" width="492" height="492" rx="108" fill="none" stroke="#243C32" stroke-width="3"/>
+  <path d="M164 366 L234 156 Q244 128 256 128 Q268 128 278 156 L346 366" fill="none" stroke="#FF7A45" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M190 292 H322" fill="none" stroke="#78E0B3" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="256" cy="228" r="14" fill="#F2F0E8"/>
+</svg>

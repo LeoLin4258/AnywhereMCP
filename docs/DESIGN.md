@@ -56,10 +56,11 @@ endpoint, gateway facts and access posture sit beside it. Orange marks the one
 primary action on a screen. Mint means allowed, approved or live. Amber means
 waiting. Brick red stays for rejection, destructive actions and locked states.
 
-The dark rail uses the orange brand mark once at the top. Orange is now the
-interactive accent for primary actions and focus; mint carries success and live
-status. The light theme keeps the same roles with deeper ink, burnt orange and
-deep green so contrast holds.
+The dark rail uses the Blue Current Portal Depth mark once at the top: a deep
+navy tile, cobalt outer arch, ice inner arch and neon lime token. The mark is a
+logo accent only; orange stays the interactive accent for primary actions and
+focus, and mint carries success and live status. The light theme keeps the same
+roles with deeper ink, burnt orange and deep green so contrast holds.
 
 ## Signature element: the decision ledger
 
@@ -91,7 +92,7 @@ above recent decisions, with the endpoint and posture facts in the side column.
 | `--attention` | `#f2b45e` | `#8b5609` | pending approvals and leases |
 | `--danger` | `#ff7f70` | `#b23628` | reject, destructive, locked |
 | `--rail` | `#080f0c` | `#101b16` | navigation rail |
-| `--brand` | `#ff7a45` | `#ff7a45` | logo mark and primary signal |
+| `--brand` | `#4f8cff` | `#4f8cff` | logo mark only |
 
 Rules: no pure `#000000`, no purple or neon gradients, no glow shadows, no
 third decorative accent. Status always has a label, not colour alone. On light

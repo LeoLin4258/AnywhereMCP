@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Token Through The Gate</title>
+  <desc id="desc">Open ring gate with a mint token leaving through the gap.</desc>
+  <rect width="512" height="512" rx="118" fill="#0C1612"/>
+  <rect x="10" y="10" width="492" height="492" rx="108" fill="none" stroke="#243C32" stroke-width="3"/>
+  <path d="M318 180 A124 124 0 1 0 318 332" fill="none" stroke="#FF7A45" stroke-width="40" stroke-linecap="round"/>
+  <circle cx="220" cy="256" r="30" fill="#78E0B3"/>
+  <path d="M252 256 H404" fill="none" stroke="#78E0B3" stroke-width="26" stroke-linecap="round"/>
+</svg>

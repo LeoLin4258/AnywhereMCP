@@ -351,9 +351,24 @@
 
 {#snippet brand()}
   <div class="brand">
-    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#ff7a45" />
-      <path d="M8.5 22.5 15 9h3.2l6.3 13.5h-3.5l-1.2-2.8h-6.1l-1.2 2.8H8.5Zm5.9-5.7h4l-2-4.5-2 4.5Z" fill="#1a0c06" />
+    <svg width="32" height="32" viewBox="0 0 512 512" aria-hidden="true">
+      <rect width="512" height="512" rx="118" fill="#071322" />
+      <rect x="10" y="10" width="492" height="492" rx="108" fill="none" stroke="#1b3656" stroke-width="3" />
+      <path
+        d="M132 380 V252 C132 174 186 124 256 124 C326 124 380 174 380 252 V380"
+        fill="none"
+        stroke="#4f8cff"
+        stroke-width="38"
+        stroke-linecap="round"
+      />
+      <path
+        d="M190 380 V270 C190 220 218 190 256 190 C294 190 322 220 322 270 V380"
+        fill="none"
+        stroke="#eaf4ff"
+        stroke-width="30"
+        stroke-linecap="round"
+      />
+      <circle cx="256" cy="326" r="22" fill="#b8ff4d" />
     </svg>AnywhereMCP
   </div>
 {/snippet}

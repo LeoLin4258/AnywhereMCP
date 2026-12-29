@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Refresh the AnywhereMCP mark to Blue Current Portal Depth: a deep navy tile,
+  cobalt outer gate, ice inner gate and neon lime token. The new mark replaces
+  the web console brand, favicons, app icons, desktop icons and README logo.
 - Port the Night Watch page layouts into the Svelte console: Connections with a
   right-hand Add connection sheet and one-time token reveal, Approvals with
   separate Queue and Channels tabs, Policies with Rules and Concurrency tabs
