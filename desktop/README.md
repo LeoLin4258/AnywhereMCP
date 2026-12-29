@@ -46,9 +46,10 @@ the operation allowlist, tray action allowlist, navigation guard, CSP and
 window configuration, trusted gateway binary resolution, single-instance lock
 and Unix owner key permissions. `desktop/smoke.py` checks valid and invalid
 keys, loose key modes and symlinked keys on Unix, and asserts that the status
-JSON never contains the key. On Linux the workflow also runs
+JSON never contains the key. On Linux the workflow runs
 `desktop/launch_smoke.py` under Xvfb to open the real window and report
-startup time and idle RSS.
+startup time and idle RSS; on Windows the same script finds the visible
+`AnywhereMCP` window through `EnumWindows`.
 
 ## Build
 
@@ -72,6 +73,6 @@ missing key.
 
 - Owner walkthrough of the final Figma Screens page (D8).
 - Remove the browser console, PWA and Python tray in D2, and update tests.
-- Signed installers/bundles, open-window launch smoke on Windows and macOS,
-  a real tray test replacing `tests/tray.py`, published startup/idle-RAM
-  evaluation and D10 sign-off.
+- Signed installers/bundles, open-window launch smoke on macOS, a real tray
+  test replacing `tests/tray.py`, published startup/idle-RAM evaluation and
+  D10 sign-off.

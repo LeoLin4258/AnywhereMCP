@@ -131,18 +131,19 @@ here before the beta.
   `.github/workflows/desktop.yml` runs on Linux, Windows and macOS alongside
   fmt, clippy and release build. `desktop/smoke.py` checks valid and invalid
   keys, loose Unix key modes, symlinked keys, and that the status JSON never
-  contains the owner key. On Linux the workflow also runs
-  `desktop/launch_smoke.py` under Xvfb: it opens the real window, checks the
-  window title, and reports startup time and idle RSS. Gateway-side parts
-  already tested: state directory and file modes in `src/config.rs` unit tests,
-  owner key rejection in `tests/integration.py`, and owner API Host and Origin
-  rejection plus CSP, nosniff and no-store headers in
-  `tests/integration.py::test_boundary`. Still open before sign-off:
-  route-absence tests from D2, open-window launch smoke on Windows and macOS,
-  a real desktop tray test replacing the Python tray test, signed
-  installers/bundles, published startup/idle-RAM evaluation and the final signed
-  review note with commit and date. Until all six areas pass, v2.0.0-beta.1 does
-  not ship.
+  contains the owner key. On Linux and Windows the workflow also runs
+  `desktop/launch_smoke.py`: on Linux under Xvfb it opens the real window,
+  checks the window title, and reports startup time and idle RSS (0.81 s and
+  134,528 to 142,640 KiB across runs `52422258993` and `52449401512`); on
+  Windows it finds the visible `AnywhereMCP` window through `EnumWindows`.
+  Gateway-side parts already tested: state directory and file modes in
+  `src/config.rs` unit tests, owner key rejection in `tests/integration.py`,
+  and owner API Host and Origin rejection plus CSP, nosniff and no-store
+  headers in `tests/integration.py::test_boundary`. Still open before sign-off:
+  route-absence tests from D2, open-window launch smoke on macOS, a real
+  desktop tray test replacing the Python tray test, signed installers/bundles,
+  published startup/idle-RAM evaluation and the final signed review note with
+  commit and date. Until all six areas pass, v2.0.0-beta.1 does not ship.
 
 ## Incident response
 

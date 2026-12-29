@@ -24,8 +24,9 @@
   gateway spawn restrictions that reject binaries inside the workspace. The
   desktop workflow runs Rust tests for the operation and tray allowlists,
   navigation guard and single-instance lock on all three OSes. The smoke script
-  checks loose and symlinked keys plus key-free status JSON, and the Linux job
-  opens the real window under Xvfb with startup time and idle RSS reporting.
+  checks loose and symlinked keys plus key-free status JSON, and the Linux and
+  Windows jobs open the real window, with Xvfb startup time and idle RSS
+  reporting on Linux.
 
 ## 1.0.1 - 2026-12-28
 
