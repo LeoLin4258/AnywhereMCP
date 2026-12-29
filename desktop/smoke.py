@@ -44,6 +44,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert report["ready"] is True, report
     assert report["admin_port"] == 18932 and report["mcp_port"] == 18931, report
     assert pathlib.Path(report["home"]) == state, report
+    assert "a" * 64 not in valid.stdout, valid.stdout
+    assert "admin_key" not in valid.stdout, valid.stdout
 
     (state / "admin.key").write_text("not-a-valid-key")
     invalid = check()

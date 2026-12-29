@@ -81,7 +81,7 @@ fn allowed_operation(op: &str) -> bool {
 }
 
 enum InstanceLock {
-    Held(fs::File),
+    Held(#[allow(dead_code)] fs::File),
     AlreadyRunning,
     Skipped,
 }
@@ -634,7 +634,10 @@ mod tests {
             );
         }
         let windows_asset = Url::parse("http://tauri.localhost/index.html").unwrap();
-        assert!(navigation_allowed(&windows_asset) == cfg!(windows));
+        #[cfg(windows)]
+        assert!(navigation_allowed(&windows_asset));
+        #[cfg(not(windows))]
+        assert!(!navigation_allowed(&windows_asset));
     }
 
     #[test]
