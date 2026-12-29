@@ -13,6 +13,7 @@
   <a href="https://github.com/farrashaykar/AnywhereMCP/releases"><img src="https://img.shields.io/github/v/release/farrashaykar/AnywhereMCP?style=flat-square&label=release&color=ff7a45" alt="Rilis terbaru"></a>
   <a href="https://www.npmjs.com/package/anywheremcp"><img src="https://img.shields.io/npm/v/anywheremcp?style=flat-square&label=npm&color=cb3837&logo=npm" alt="Paket npm"></a>
   <a href="https://mcpservers.org/servers/farrashaykar/anywheremcp"><img src="https://mcpservers.org/badge.svg" alt="Terdaftar di mcpservers.org"></a>
+  <a href="https://glama.ai/mcp/servers/farrashaykar/AnywhereMCP"><img src="https://glama.ai/mcp/servers/farrashaykar/AnywhereMCP/badges/score.svg" alt="AnywhereMCP di Glama"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/farrashaykar/AnywhereMCP?style=flat-square&label=license&color=1a7f5a" alt="Lisensi MIT"></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-stable-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust stable"></a>
 </p>
