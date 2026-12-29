@@ -68,8 +68,9 @@ enum Action {
         #[arg(long, default_value_t = 8932)]
         admin_port: u16,
     },
-    /// Serve on loopback. No graphical session is required.
+    /// Serve the MCP and owner APIs on loopback. No graphical session is required.
     Start {
+        /// Accepted as a no-op for compatibility; no browser console is served.
         #[arg(long)]
         no_dashboard: bool,
         /// Initialize the current directory as the workspace on first run.
@@ -285,29 +286,6 @@ fn confirm_init(home: &std::path::Path, workspace: &std::path::Path) -> Result<b
     Ok(matches!(line.trim(), "y" | "Y" | "yes"))
 }
 
-fn open_console(port: u16) {
-    use std::io::IsTerminal;
-    if std::env::var_os("CI").is_some() || !std::io::stdin().is_terminal() {
-        return;
-    }
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(500));
-        let url = format!("http://127.0.0.1:{port}/");
-        let spawned = if cfg!(windows) {
-            std::process::Command::new("cmd")
-                .args(["/C", "start", "", &url])
-                .spawn()
-        } else if cfg!(target_os = "macos") {
-            std::process::Command::new("open").arg(&url).spawn()
-        } else {
-            std::process::Command::new("xdg-open").arg(&url).spawn()
-        };
-        if let Ok(mut child) = spawned {
-            let _ = child.wait();
-        }
-    });
-}
-
 #[tokio::main]
 async fn main() -> Result<()> {
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
@@ -420,15 +398,13 @@ async fn main() -> Result<()> {
             return Ok(());
         }
         Action::Start { no_dashboard, .. } => {
+            let _ = no_dashboard;
             secret::apply(&home)?;
-            if !no_dashboard {
-                println!(
-                    "Console: http://127.0.0.1:{}/ — owner key: anywheremcp admin-key",
-                    cfg.admin_port
-                );
-                open_console(cfg.admin_port);
-            }
-            return server::serve(cfg, &home, admin, no_dashboard).await;
+            println!(
+                "Owner API http://127.0.0.1:{}/api - use the desktop app or CLI; owner key: anywheremcp admin-key",
+                cfg.admin_port
+            );
+            return server::serve(cfg, &home, admin).await;
         }
         Action::AdminKey => {
             println!("{admin}");

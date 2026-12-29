@@ -21,11 +21,11 @@ labelled separately.
 | Jobs: owner-registered argv, timeouts, hardened git | implemented | `src/harness.rs:42-72,96-192` | `tests/integration.py::test_registered_job`, `tests/workflows.py` |
 | Docker job isolation | implemented on Unix; **not usable on Windows** (unix socket path only) | `src/container.rs:21-23,49` | `tests/container_job.py` (opt-in) |
 | Workflows + interval scheduler | implemented | `src/workflows.rs` | `tests/workflows.py` |
-| Virtual desktop (Xvfb) + takeover | implemented, Linux-only | `src/desktop.rs` | `tests/desktop.py`, `tests/tray.py` |
+| Virtual desktop (Xvfb) + takeover | implemented, Linux-only | `src/desktop.rs` | `tests/desktop.py`, `tests/desktop_ui.py` |
 | Emergency kill switch, persistent lock | implemented | `src/emergency.rs` | `tests/emergency.py` |
 | OAuth resource server (RFC 9728/7662) | implemented | `src/oauth.rs` | `tests/oauth.py` |
 | Connectors: git_log, sqlite view, github + sealed vault | implemented | `src/connectors.rs` | `tests/connectors.py`, `tests/native.py` |
-| Console + installable PWA + offline demo | implemented | `web/src/*`, `docs/index.html` | `tests/console.py`, `tests/site.py`, `tests/installable.py` |
+| Desktop console + offline demo | implemented; browser console, PWA and tray removed in v2.0.0 | `web/src/*`, `desktop/`, `docs/index.html` | `tests/console.py`, `tests/ui_host.py`, `tests/desktop_ui.py`, `tests/site.py` |
 | Host-side secret store (`secret set`) | implemented 2026-12-26 | `src/secret.rs`, `src/main.rs` | `tests/native.py::test_secret_file_feeds_startup` |
 | Admin ops `logs` / `approvals` over HTTP | **doc-only / dead**: exempted from lock check but no match arm; falls through to "Unknown operation" | `src/server.rs:134-136`, `src/store.rs:284` | none (CLI `Logs` reads `state.events`) |
 | SSE transport | missing (by design; Streamable HTTP + stdio only) | `src/server.rs` | n/a |
@@ -88,7 +88,7 @@ Gaps, in priority order:
 ## 4. Performance bottleneck analysis (candidates, substantiated)
 
 1. **One global DB mutex** over a single SQLite connection (`src/main.rs:34`):
-   every `tools/call` locks it several times and the dashboard `state` runs ~15
+   every `tools/call` locks it several times and the owner `state` runs ~15
    queries under one lock (`src/server.rs:170-203`) — console polling stalls
    agent dispatch. No read concurrency.
 2. **Semantic search is an O(n·d) scan under that lock** (`src/ai/memory.rs:99-131,178-184`),

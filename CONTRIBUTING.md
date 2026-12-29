@@ -18,7 +18,9 @@ when the user declines.
 Use a Python 3.12 virtual environment for client tests. The browser test
 uses a system Chromium if available. Install the Playwright browser with
 `python -m playwright install chromium` if needed. The registered browser
-job test specifically needs a `chromium` executable on PATH.
+job test and desktop console tests need a `chromium` executable on PATH.
+The gateway no longer serves `web/dist`; browser UI tests use the test-only
+`tests/ui_host.py` static host plus `/api` proxy after building `web/dist`.
 
 ```sh
 npm run check --prefix web
@@ -33,6 +35,7 @@ python tests/limits.py -v
 python tests/clients.py -v
 python tests/models.py -v
 python tests/console.py -v
+python tests/desktop_ui.py -v
 python tests/connectors.py -v
 python tests/workflows.py -v
 python tests/proxy.py -v
@@ -65,8 +68,8 @@ contract tests use local fixtures. To verify real models, follow
 See [the developer guide](docs/development.md). Run `tests/native.py`,
 `tests/oauth.py`, `tests/emergency.py`, `tests/webhook.py` and `tests/site.py`
 with Python. For Linux desktop changes install Xvfb, xauth and xmessage.
-Run `python tests/desktop.py`, `python tests/installable.py` and
-`xvfb-run -a python tests/tray.py`. Never run the tray test on your normal
-desktop. For a user-local distribution, run `python tests/service.py PATH`
-with Supervisor on PATH and the extracted bundle directory as PATH.
+Run `python tests/desktop.py` and `python tests/desktop_ui.py`. For the Tauri
+app, run the Rust tests and launch smoke from `desktop/README.md`. For a
+user-local distribution, run `python tests/service.py PATH` with Supervisor on
+PATH and the extracted bundle directory as PATH.
 Real messaging tests are opt-in and require a dedicated test account.

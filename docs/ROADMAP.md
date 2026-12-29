@@ -4,7 +4,7 @@ AnywhereMCP ships v2.0.0 as a desktop-first release, followed by v2.1.0 with a b
 
 The plan comes from `docs/AUDIT.md` and `docs/COMPETITOR-ANALYSIS.md`. A feature is not added just because a competitor has it. Each item has to fit a single-owner gateway that binds to loopback first and keeps a human in control of risky actions.
 
-Status on 2026-12-29: D3, D4, D5, D7, D11 and D12 are done. P0.1 to P0.6 are done. `anywheremcp@1.0.1` is live on npm and release `v1.0.1` carries all five platform assets. D6 has the EN and ID rewrite, live npm badge and release paths; its final desktop path and pass wait for D1. D1, D2, D6, D8, D9 and D10 remain open.
+Status on 2026-12-29: D2, D3, D4, D5, D7, D11 and D12 are done. P0.1 to P0.6 are done. `anywheremcp@1.0.1` is live on npm and release `v1.0.1` carries all five platform assets. D6 has the EN and ID rewrite, live npm badge and release paths; its final desktop path and pass wait for D1. D1, D6, D8, D9 and D10 remain open.
 
 ## v2.0.0: Desktop-first
 
@@ -32,15 +32,15 @@ Decisions taken on 2026-12-26:
 
 The console runs in a browser and asks for the owner key. The desktop app wraps the existing Svelte console in Tauri v2 with the system webview. It reads `admin.key` from the user-only state dir, adds a tray icon, and attaches to or spawns the gateway, replacing the Python tray. It consumes the frozen owner API contract in `docs/OWNER-API.md` and adds no new operations.
 
-Tests: a unit test for key loading, a 3-OS CI build with launch smoke, and a tray test that replaces `tests/tray.py`. Evaluation: app startup time and idle RAM next to the browser console. Done when install, start and sign-in work without typing a key on Windows, macOS and Linux.
+Tests: a unit test for key loading, a 3-OS CI build with launch smoke, and a desktop tray test. Evaluation: app startup time and idle RAM next to the browser console baseline. Done when install, start and sign-in work without typing a key on Windows, macOS and Linux.
 
-Foundation landed on 2026-12-28 in `1df93fd`: `desktop/src-tauri` has the Tauri v2 shell, Rust owner-key loader, `owner_request` bridge, tray menu, gateway attach/spawn and `--desktop-check`; `desktop/README.md` records the boundaries. Desktop run `52305365133` passed fmt, clippy, build and smoke on Linux and Windows; macOS was cancelled while queued and is retrying. The Night Watch console now includes the ported UI. Desktop security hardening adds the frozen owner-operation allowlist, tray action allowlist, app-origin navigation guard with new windows denied, stricter CSP, Unix private regular-file owner-key checks, trusted gateway binary resolution outside the workspace, a single-instance lock in the state directory, and Rust unit tests run on all three OSes. The Linux desktop workflow opens the real window under Xvfb and reports startup time and idle RSS (0.81 s and 134,528 to 142,640 KiB in runs `52422258993` and `52449401512`), and Windows finds the visible `AnywhereMCP` window through `EnumWindows`. Open-window launch smoke on macOS, a real tray test replacing `tests/tray.py`, signed bundles, published startup/idle-RAM evaluation and D2 removal remain open.
+Foundation landed on 2026-12-28 in `1df93fd`: `desktop/src-tauri` has the Tauri v2 shell, Rust owner-key loader, `owner_request` bridge, tray menu, gateway attach/spawn and `--desktop-check`; `desktop/README.md` records the boundaries. Desktop run `52305365133` passed fmt, clippy, build and smoke on Linux and Windows; macOS was cancelled while queued and is retrying. The Night Watch console now includes the ported UI. Desktop security hardening adds the frozen owner-operation allowlist, tray action allowlist, app-origin navigation guard with new windows denied, stricter CSP, Unix private regular-file owner-key checks, trusted gateway binary resolution outside the workspace, a single-instance lock in the state directory, and Rust unit tests run on all three OSes. The Linux desktop workflow opens the real window under Xvfb and reports startup time and idle RSS (0.81 s and 134,528 to 142,640 KiB in runs `52422258993` and `52449401512`), and Windows finds the visible `AnywhereMCP` window through `EnumWindows`. Open-window launch smoke on macOS, a real desktop tray test, signed bundles and published startup/idle-RAM evaluation remain open.
 
 ### D2: Remove the browser console, PWA and Python tray, issue #2
 
 Approved on 2026-12-26. Stop serving `web/dist` over HTTP, remove the PWA manifest and the Python tray, and keep the owner API on loopback for the CLI and the desktop app. `--no-dashboard` stays as a no-op alias so existing scripts keep working. The Svelte UI moves into the desktop frontend rather than being rewritten.
 
-This is the breaking half of the 2.0.0 pair with D1. Tests cover route absence and CLI parity. CHANGELOG and docs must state the removal.
+Status on 2026-12-29: landed in main. `src/server.rs` serves only `/api/{op}` on the owner listener; `/`, `/index.html`, `/app.js`, `/app.css`, `/manifest.webmanifest`, `/sw.js` and the old icons return 404. The PWA manifest, service worker and `sdk/examples/tray.py` are removed. Browser UI tests use the test-only `tests/ui_host.py` host and `/api` proxy; `tests/integration.py` covers route absence and the `--no-dashboard` no-op alias, and `tests/desktop_ui.py` covers route absence plus virtual desktop takeover. The gateway binary no longer embeds `web/dist`. CHANGELOG and docs state the removal. This is the breaking half of the 2.0.0 pair with D1.
 
 ### D3: Guided CLI, issue #3
 
@@ -64,7 +64,7 @@ Status on 2026-12-29: `README.md` and `README.id.md` carry the new structure wit
 
 ### D7: Deployment audit, issue #7 (done in `608574c`)
 
-`docs/DEPLOYMENT.md` lists every deployment path per OS, marks the PWA and Python tray as superseded in v2.0.0, and records what arrives in v2.0.0 and v2.1.0. Docker is called out as job isolation, not a deployment path.
+`docs/DEPLOYMENT.md` lists every deployment path per OS, records the D2 removal of the browser console, PWA and Python tray, and what arrives in v2.0.0 and v2.1.0. Docker is called out as job isolation, not a deployment path.
 
 ### D8: UI/UX design pass, issue #8
 

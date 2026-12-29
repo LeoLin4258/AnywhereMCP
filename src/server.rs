@@ -4,7 +4,7 @@ use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, State},
     http::{HeaderMap, StatusCode, header},
-    response::{Html, IntoResponse, Response},
+    response::{IntoResponse, Response},
     routing::{get, post},
 };
 use serde_json::{Value, json};
@@ -235,12 +235,7 @@ async fn operation(app: &App, op: &str, args: Value) -> Result<Value> {
     }
 }
 
-pub async fn serve(
-    cfg: Config,
-    home: &FsPath,
-    admin_key: String,
-    no_dashboard: bool,
-) -> Result<()> {
+pub async fn serve(cfg: Config, home: &FsPath, admin_key: String) -> Result<()> {
     if let Some(host) = &cfg.public_host {
         let parsed = url::Url::parse(&format!("https://{host}/"))?;
         ensure!(
@@ -288,69 +283,7 @@ pub async fn serve(
     });
     app.channels.start(&app).await?;
     crate::workflows::start(&app);
-    let mut control = Router::new().route("/api/{op}", post(admin));
-    if !no_dashboard {
-        control = control
-            .route(
-                "/icon-512.png",
-                get(async || {
-                    (
-                        [(header::CONTENT_TYPE, "image/png")],
-                        include_bytes!("../web/public/icon-512.png").as_slice(),
-                    )
-                }),
-            )
-            .route(
-                "/icon-192.png",
-                get(async || {
-                    (
-                        [(header::CONTENT_TYPE, "image/png")],
-                        include_bytes!("../web/public/icon-192.png").as_slice(),
-                    )
-                }),
-            )
-            .route(
-                "/manifest.webmanifest",
-                get(async || {
-                    (
-                        [(header::CONTENT_TYPE, "application/manifest+json")],
-                        include_bytes!("../web/public/manifest.webmanifest").as_slice(),
-                    )
-                }),
-            )
-            .route(
-                "/sw.js",
-                get(async || {
-                    (
-                        [(header::CONTENT_TYPE, "text/javascript")],
-                        include_bytes!("../web/public/sw.js").as_slice(),
-                    )
-                }),
-            )
-            .route(
-                "/",
-                get(async || Html(include_str!("../web/dist/index.html"))),
-            )
-            .route(
-                "/app.js",
-                get(async || {
-                    (
-                        [(header::CONTENT_TYPE, "text/javascript")],
-                        include_str!("../web/dist/app.js"),
-                    )
-                }),
-            )
-            .route(
-                "/app.css",
-                get(async || {
-                    (
-                        [(header::CONTENT_TYPE, "text/css")],
-                        include_str!("../web/dist/app.css"),
-                    )
-                }),
-            );
-        println!("Dashboard http://127.0.0.1:{admin_port}  ·  Sign in with anywheremcp admin-key");
-    }
+    let control = Router::new().route("/api/{op}", post(admin));
     let secure = axum::middleware::map_response(async |mut res: Response| {
         let h = res.headers_mut();
         h.insert(header::CACHE_CONTROL, "no-store".parse().unwrap());

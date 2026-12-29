@@ -16,9 +16,9 @@
   <a href="https://github.com/farrashaykar/AnywhereMCP/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/farrashaykar/AnywhereMCP/checks.yml?branch=main&style=flat-square&label=checks&logo=github" alt="Checks status"></a>
   <a href="https://github.com/farrashaykar/AnywhereMCP/releases"><img src="https://img.shields.io/github/v/release/farrashaykar/AnywhereMCP?style=flat-square&label=release&color=4f8cff" alt="Latest release"></a>
   <a href="https://www.npmjs.com/package/anywheremcp"><img src="https://img.shields.io/npm/v/anywheremcp?style=flat-square&label=npm&color=cb3837&logo=npm" alt="npm package"></a>
-  <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.farrashaykar%2Fanywheremcp"><img src="https://img.shields.io/badge/MCP%20Registry-listed-10b981?style=flat-square" alt="Official MCP Registry"></a>
   <a href="https://mcpservers.org/servers/farrashaykar/anywheremcp"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org"></a>
   <a href="https://glama.ai/mcp/servers/farrashaykar/AnywhereMCP"><img src="https://glama.ai/mcp/servers/farrashaykar/AnywhereMCP/badges/score.svg" alt="AnywhereMCP on Glama"></a>
+  <a href="https://toolindex.org/tools/anywheremcp/"><img src="https://toolindex.org/badges/anywheremcp.svg" alt="Listed in ToolIndex"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/farrashaykar/AnywhereMCP?style=flat-square&label=license&color=1a7f5a" alt="MIT license"></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-stable-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust stable"></a>
 </p>
@@ -30,6 +30,9 @@
 <p align="center">
   <img src="docs/overview.png" alt="AnywhereMCP console overview with a pending write request, diff preview, recent runs, gateway facts and access posture" width="100%">
 </p>
+
+> [!IMPORTANT]
+> The v2.0.0 branch removes the browser-served console, PWA and Python tray. The gateway serves only `/mcp` and the loopback owner API; the Svelte owner console runs inside the desktop app under `desktop/`. The live `v1.0.1` npm and release packages still include the older browser console until the v2.0.0 beta ships.
 
 ## Why AnywhereMCP
 
@@ -54,7 +57,7 @@ Every call carries an agent token. The gateway checks the token lease, the conne
 | --- | --- | --- |
 | Scoped access | Per-client Bearer tokens with lifetime, access mode, tool or job scope, shared limits and concurrency caps. Executable jobs start denied until the owner registers a fixed command and changes its rule. | [Access and approvals](docs/access.md) |
 | Owner approvals | Requests marked Ask wait in the console or CLI, or arrive through Telegram, WhatsApp Business, a signed webhook or ntfy. The first decision wins. An agent cannot approve its own request. | [Approval channels](docs/approvals.md) |
-| Memory across sessions | Notes and handoffs live in a private SQLite database with keyword, semantic or hybrid search and optional local models. Chat stays in your browser tab. | [Models and memory](docs/models.md) |
+| Memory across sessions | Notes and handoffs live in a private SQLite database with keyword, semantic or hybrid search and optional local models. Chat stays in the desktop console. | [Models and memory](docs/models.md) |
 | Jobs and integrations | Ordered jobs on manual or interval schedules, narrow SQLite or repository connectors, a Rust SDK, fixed HTTP adapters and an optional Linux virtual desktop. | [Jobs and workflows](docs/workflows.md), [Connectors](docs/integrations.md) |
 
 ## Install
@@ -70,7 +73,7 @@ Every call carries an agent token. The gateway checks the token lease, the conne
 npm i -g anywheremcp
 ```
 
-The `anywheremcp` wrapper (Node.js 18 or newer) downloads the verified release binary for Windows x86-64, macOS Apple Silicon, macOS Intel, Linux x86-64 or Linux ARM64, checks its SHA-256 against the release manifest and activates it. The gateway itself is a native binary; Node.js is needed only for the installer. Use `--no-dashboard` on headless servers.
+The `anywheremcp` wrapper (Node.js 18 or newer) downloads the verified release binary for Windows x86-64, macOS Apple Silicon, macOS Intel, Linux x86-64 or Linux ARM64, checks its SHA-256 against the release manifest and activates it. The gateway itself is a native binary; Node.js is needed only for the installer. `--no-dashboard` is accepted as a no-op alias for existing scripts; the v2.0.0 gateway never serves a browser dashboard.
 
 ### Linux x86-64
 
@@ -78,21 +81,27 @@ The `anywheremcp` wrapper (Node.js 18 or newer) downloads the verified release b
 curl -fsSL https://raw.githubusercontent.com/farrashaykar/AnywhereMCP/main/packaging/install-web.sh | sh
 ```
 
-The script downloads the latest release bundle, verifies its SHA-256 against the release manifest and installs `anywheremcp` into `~/.local/bin`. Add that directory to `PATH` if needed. The console and its assets are embedded; no Node.js process runs at runtime. Rollback and systemd setup are in [Linux installation](docs/linux.md).
+The script downloads the latest release bundle, verifies its SHA-256 against the release manifest and installs `anywheremcp` into `~/.local/bin`. Add that directory to `PATH` if needed. No Node.js process runs at runtime. Release `v1.0.1` still embeds the browser console; v2.0.0 source builds serve only the MCP and owner APIs. Rollback and systemd setup are in [Linux installation](docs/linux.md).
 
 Prefer a manual download? Take the bundle from [Releases](https://github.com/farrashaykar/AnywhereMCP/releases/latest), verify the signed manifest with the steps in [Linux installation](docs/linux.md), then run `./install.sh` from the extracted bundle.
 
 ### Build from source
 
-Use current stable Rust with Cargo, a C compiler for bundled SQLite, and Node.js 24 with npm. Build the dashboard first; Cargo embeds those assets in the executable.
+The gateway needs current stable Rust with Cargo and a C compiler for bundled SQLite. Node.js 24 with npm is only needed to build the Svelte desktop console in `web/`.
+
+```sh
+cargo build --locked --release
+```
+
+The binary is `target/release/anywheremcp` (or `anywheremcp.exe` on Windows). To build the Tauri desktop app too:
 
 ```sh
 npm ci --prefix web
 npm run build --prefix web
-cargo build --locked --release
+cargo build --manifest-path desktop/src-tauri/Cargo.toml --release --locked
 ```
 
-The binary is `target/release/anywheremcp` (or `anywheremcp.exe` on Windows). Local checks are in [CONTRIBUTING.md](CONTRIBUTING.md); the CI matrix is in [compatibility](docs/COMPATIBILITY.md).
+Desktop build notes are in [desktop/README.md](desktop/README.md). Local checks are in [CONTRIBUTING.md](CONTRIBUTING.md); the CI matrix is in [compatibility](docs/COMPATIBILITY.md).
 
 ## Quickstart
 
@@ -106,29 +115,31 @@ anywheremcp init "$HOME/anywheremcp-trial"
 anywheremcp start
 ```
 
-`start` prints the console URL (`http://127.0.0.1:8932/`) and opens it when a terminal is attached. In a second terminal, print the owner key:
+`start` prints the owner API URL (`http://127.0.0.1:8932/api`) and opens no browser. In a second terminal, print the owner key and issue a trial token:
 
 ```sh
 anywheremcp admin-key
+anywheremcp issue trial --read-only --minutes 60
 ```
 
-1. Sign in to the console with that key. The same key is the single line of `admin.key` in the default state directory `~/.anywheremcp`.
-2. Open **Connections** and add an agent. Keep the read-only, 60 minute default for this test. Copy the new agent token while it is visible.
-3. In a client that supports Streamable HTTP and Bearer credentials, set the endpoint to `http://127.0.0.1:8931/mcp` and send the agent token in the `Authorization` header. Keep the owner key out of client settings.
-4. Ask the client to call `read_file` with `{"path":"hello.txt"}`. Review the request in **Approvals** and select **Approve once**.
-5. Have the same agent call `approval_resume` with the returned request ID. The result includes the file text and its SHA-256 revision.
-6. Revoke the token in **Connections** and stop the gateway with Ctrl+C.
+1. Copy the token printed by `issue`. It is shown once. The owner key is the single line of `admin.key` in the default state directory `~/.anywheremcp`; keep it out of client settings.
+2. In a client that supports Streamable HTTP and Bearer credentials, set the endpoint to `http://127.0.0.1:8931/mcp` and send the agent token in the `Authorization` header.
+3. Ask the client to call `read_file` with `{"path":"hello.txt"}`. In the terminal, run `anywheremcp approvals`, then `anywheremcp approve <request-id>`.
+4. Have the same agent call `approval_resume` with the returned request ID. The result includes the file text and its SHA-256 revision.
+5. Run `anywheremcp revoke <agent-id>` and stop the gateway with Ctrl+C.
 
-For a local stdio client, run the same binary with the argument `stdio`, the same `AMCP_HOME` and the agent token in `AMCP_TOKEN`. The daemon must already be running. Use `start --no-dashboard` to administer it through the CLI without serving the console.
+The desktop console opens already signed in from `admin.key` once built; see [desktop/README.md](desktop/README.md). The gateway serves no browser console in v2.0.0.
+
+For a local stdio client, run the same binary with the argument `stdio`, the same `AMCP_HOME` and the agent token in `AMCP_TOKEN`. The daemon must already be running. `--no-dashboard` remains accepted as a no-op alias for scripts.
 
 ## Use it
 
-### Console
+### Desktop console
 
-The local console at `http://127.0.0.1:8932/` covers Connections, Approvals, Policies, Memory, Chat, Workflows, Models, Activity and Settings. **Pause access** blocks new calls and clears approvals. The **kill switch** revokes every token, cancels managed jobs, stops the virtual desktop and disables schedules, channels and native connectors. The lock persists across restart. Recovery steps are in [Access and approvals](docs/access.md#emergency-stop).
+The owner console is the Tauri desktop app under `desktop/`. It covers Connections, Approvals, Policies, Memory, Chat, Workflows, Models, Activity and Settings. **Pause access** blocks new calls and clears approvals. The **kill switch** revokes every token, cancels managed jobs, stops the virtual desktop and disables schedules, channels and native connectors. The lock persists across restart. Recovery steps are in [Access and approvals](docs/access.md#emergency-stop). Build and launch notes are in [desktop/README.md](desktop/README.md).
 
 <p align="center">
-  <img src="docs/approvals.png" alt="Approval queue in the local console with a pending write diff and a registered job request" width="100%">
+  <img src="docs/approvals.png" alt="Approval queue in the desktop console with a pending write diff and a registered job request" width="100%">
 </p>
 
 ### CLI
@@ -152,13 +163,13 @@ anywheremcp revoke <agent-id>
 | Local stdio client | `anywheremcp stdio` | `AMCP_TOKEN` |
 | Local Streamable HTTP client | `http://127.0.0.1:8931/mcp` | Bearer agent token |
 | Remote HTTP client | Your HTTPS hostname plus `/mcp` | Bearer agent token |
-| Owner | `http://127.0.0.1:8932/` or CLI | Owner key |
+| Owner | `http://127.0.0.1:8932/api` or CLI | Owner key |
 
 Both listeners bind to loopback by default. Remote clients reach the MCP listener through a tunnel you control; the owner API stays local. See [Connect a client](docs/access.md) for tunnel registration, OAuth routes and token scopes, and [Deployment options](docs/DEPLOYMENT.md) for VPS setups.
 
 ### Approvals away from the desk
 
-Open **Approvals** and its **Channels** tab to connect [Telegram or WhatsApp Business](docs/approvals.md). Channels start disabled. A signed webhook and ntfy are also available. The first decision wins across console, CLI and channels; writes and jobs are still reviewed locally.
+Open **Approvals** and its **Channels** tab in the desktop console, or use the CLI, to connect [Telegram or WhatsApp Business](docs/approvals.md). Channels start disabled. A signed webhook and ntfy are also available. The first decision wins across desktop console, CLI and channels; writes and jobs are still reviewed locally.
 
 ### More
 
@@ -175,7 +186,7 @@ Open **Approvals** and its **Channels** tab to connect [Telegram or WhatsApp Bus
 
 ## Limits and deployment
 
-This build serves one owner and one trusted checkout. It accepts Streamable HTTP POST requests on loopback and supports a separate, operator-managed HTTPS proxy. Keep the console on loopback. The project operates no public relay. See [Deployment options](docs/DEPLOYMENT.md).
+This build serves one owner and one trusted checkout. It accepts Streamable HTTP POST requests on loopback and supports a separate, operator-managed HTTPS proxy. Keep the owner API on loopback; the desktop app calls it there. The project operates no public relay. See [Deployment options](docs/DEPLOYMENT.md).
 
 | Limit | Default |
 | --- | --- |
@@ -204,7 +215,7 @@ This build serves one owner and one trusted checkout. It accepts Streamable HTTP
 
 | Get started | Go deeper | Trust and evidence |
 | --- | --- | --- |
-| [Offline demo](docs/index.html) (open from an extracted copy)<br>[Linux installation](docs/linux.md)<br>[Connect a client](docs/access.md)<br>[Approval channels](docs/approvals.md) | [Architecture](docs/ARCHITECTURE.md)<br>[Models and memory](docs/models.md)<br>[Jobs and workflows](docs/workflows.md)<br>[Connectors and integrations](docs/integrations.md)<br>[Virtual desktop](docs/desktop.md) | [Evaluation](docs/EVALUATION.md)<br>[Reliability](docs/RELIABILITY.md)<br>[Performance methodology](docs/PERFORMANCE.md)<br>[Security](SECURITY.md)<br>[Audit](docs/AUDIT.md) and [competitor analysis](docs/COMPETITOR-ANALYSIS.md) |
+| [Offline demo](docs/index.html) (open from an extracted copy)<br>[Linux installation](docs/linux.md)<br>[Connect a client](docs/access.md)<br>[Approval channels](docs/approvals.md) | [Desktop app](desktop/README.md)<br>[Architecture](docs/ARCHITECTURE.md)<br>[Models and memory](docs/models.md)<br>[Jobs and workflows](docs/workflows.md)<br>[Connectors and integrations](docs/integrations.md)<br>[Virtual desktop](docs/desktop.md) | [Evaluation](docs/EVALUATION.md)<br>[Reliability](docs/RELIABILITY.md)<br>[Performance methodology](docs/PERFORMANCE.md)<br>[Security](SECURITY.md)<br>[Audit](docs/AUDIT.md) and [competitor analysis](docs/COMPETITOR-ANALYSIS.md) |
 | [Deployment options](docs/DEPLOYMENT.md) | [Roadmap](docs/ROADMAP.md) | [Compatibility](docs/COMPATIBILITY.md)<br>[Changelog](CHANGELOG.md) |
 
 ## Contribute

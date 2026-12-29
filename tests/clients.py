@@ -14,6 +14,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamable_http_client
 from playwright.sync_api import expect, sync_playwright
+from ui_host import UiHost
 
 
 class Clients(unittest.TestCase):
@@ -56,6 +57,8 @@ class Clients(unittest.TestCase):
     @unittest.skipUnless(shutil.which("chromium"), "requires a system Chromium binary")
     def test_browser_job(self):
         h = self.host
+        ui = UiHost(h)
+        self.addCleanup(ui.close)
         h.stop()
         script = (
             Path(__file__).resolve().parents[1] / "sdk/examples/browser_snapshot.py"
@@ -63,7 +66,7 @@ class Clients(unittest.TestCase):
         args = [
             "-I",
             str(script),
-            h.base,
+            ui.base,
             "--chromium",
             shutil.which("chromium"),
             "--width",
@@ -92,6 +95,8 @@ class Clients(unittest.TestCase):
         h = self.host
         h.stop()
         h.start(h.wa_settings())
+        ui = UiHost(h)
+        self.addCleanup(ui.close)
         with sync_playwright() as pw:
             browser = pw.chromium.launch(
                 executable_path=shutil.which("chromium"), headless=True
@@ -99,7 +104,7 @@ class Clients(unittest.TestCase):
             tab = browser.new_page(viewport={"width": 1280, "height": 860})
             tab.set_default_timeout(5000)
             tab.on("dialog", lambda dialog: dialog.accept())
-            tab.goto(h.base)
+            tab.goto(ui.base)
             tab.get_by_label("Owner key").fill(h.admin)
             tab.get_by_role("button", name="Open dashboard").click()
             tab.get_by_role("button", name="Approvals", exact=True).click()
@@ -132,6 +137,8 @@ class Clients(unittest.TestCase):
 
     def test_dashboard(self):
         h = self.host
+        ui = UiHost(h)
+        self.addCleanup(ui.close)
         with sync_playwright() as pw:
             browser = pw.chromium.launch(
                 executable_path=shutil.which("chromium"), headless=True
@@ -141,7 +148,7 @@ class Clients(unittest.TestCase):
             tab.on("pageerror", lambda ex: errors.append(str(ex)))
             tab.on("dialog", lambda dialog: dialog.accept())
             tab.set_default_timeout(4500)
-            tab.goto(h.base)
+            tab.goto(ui.base)
 
             def click(name):
                 tab.get_by_role("button", name=name, exact=True).click()

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import models
 from playwright.sync_api import expect, sync_playwright
+from ui_host import UiHost
 
 
 class Console(unittest.TestCase):
@@ -18,6 +19,8 @@ class Console(unittest.TestCase):
         env.setUp()
         self.host = env.h
         self.cfg = env.cfg
+        self.ui = UiHost(self.host)
+        self.addCleanup(self.ui.close)
         pw = self.enterContext(sync_playwright())
         browser = pw.chromium.launch(
             executable_path=shutil.which("chromium"), headless=True
@@ -28,7 +31,7 @@ class Console(unittest.TestCase):
         p.on("pageerror", lambda e: self.errors.append(str(e)))
         p.on("dialog", lambda dialog: dialog.accept())
         p.set_default_timeout(6000)
-        p.goto(self.host.base)
+        p.goto(self.ui.base)
         p.evaluate("document.fonts.ready")
         self.shot("signin")
         p.get_by_label("Owner key").fill(self.host.admin)
@@ -114,7 +117,7 @@ class Console(unittest.TestCase):
         policy = h.owner()["policy"]
         policy["rules"]["run_task"] = "allow"
         h.owner("policy", **policy)
-        with self.page.expect_response(h.base + "/api/state"):
+        with self.page.expect_response(self.ui.base + "/api/state"):
             self.click("Refresh")
         self.click("Workflows")
         self.click("New workflow")

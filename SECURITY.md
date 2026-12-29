@@ -1,7 +1,7 @@
 # Security and trust boundaries
 
 AnywhereMCP serves one trusted operator and one workspace. Run it as a dedicated, unprivileged OS user. Keep it on loopback
-while evaluating it. Do not expose the control API or dashboard through a tunnel.
+while evaluating it. Do not expose the owner API or desktop console through a tunnel.
 
 ## Before granting access
 
@@ -139,11 +139,14 @@ here before the beta.
   Gateway-side parts already tested: state directory and file modes in
   `src/config.rs` unit tests, owner key rejection in `tests/integration.py`,
   and owner API Host and Origin rejection plus CSP, nosniff and no-store
-  headers in `tests/integration.py::test_boundary`. Still open before sign-off:
-  route-absence tests from D2, open-window launch smoke on macOS, a real
-  desktop tray test replacing the Python tray test, signed installers/bundles,
-  published startup/idle-RAM evaluation and the final signed review note with
-  commit and date. Until all six areas pass, v2.0.0-beta.1 does not ship.
+  headers in `tests/integration.py::test_boundary`. D2 route-absence tests now
+  cover `/`, `/index.html`, `/app.js`, `/app.css`, `/manifest.webmanifest`,
+  `/sw.js` and the old icons on the real gateway, plus the `--no-dashboard`
+  no-op alias, in `tests/integration.py` and `tests/desktop_ui.py`. Still open
+  before sign-off: open-window launch smoke on macOS, a real desktop tray test
+  replacing the Python tray test, signed installers/bundles, published
+  startup/idle-RAM evaluation and the final signed review note with commit and
+  date. Until all six areas pass, v2.0.0-beta.1 does not ship.
 
 ## Incident response
 

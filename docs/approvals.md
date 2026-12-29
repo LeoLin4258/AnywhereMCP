@@ -1,6 +1,6 @@
 # Review a request from another device
 
-Use the dashboard or CLI on the host to start. Both work without accounts
+Use the desktop console or CLI on the host to start. Both work without accounts
 at a messaging provider. For remote decisions, you can also enable Telegram,
 WhatsApp Business Platform or a signed webhook. These adapters are experimental. The
 test suite uses local replicas of the provider endpoints.

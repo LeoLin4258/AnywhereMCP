@@ -20,8 +20,9 @@ program = "/usr/bin/xmessage"
 args = ["-geometry", "600x280+60+100", "A sample window"]
 ```
 
-1. Restart the gateway. In **Jobs**, select **Start desktop**. Confirm that
-   the preview shows the expected application. You have control initially.
+1. Restart the gateway. In the desktop console open **Settings** and select
+   **Start desktop**. Confirm that the preview shows the expected application.
+   You have control initially.
 2. Click the preview or use the key buttons. **Save PNG** downloads the
    current frame to your device. Treat screenshots like workspace data.
 3. To share, set `desktop` to **Ask** in **Policies**. Issue a dedicated agent
@@ -54,15 +55,10 @@ The display is 960 by 600. The top-left pixel is `0,0`. Keys are `Tab`,
 `Return`, `Escape`, the four arrow directions (`Up`, `Down`, `Left`, `Right`)
 and `space`. Arbitrary text, shortcuts and clipboard access are unavailable.
 
-## Console shortcuts
+## Owner console
 
-On Linux with an XEmbed tray and `python-xlib` installed, run
-`python -I sdk/examples/tray.py`. Left-click the tray to open the console.
-Right-click to quit the shortcut. This leaves the gateway running.
-
-In a supported browser, visit `http://127.0.0.1:8932` and choose **Install**
-or **Add to Home Screen**. The console needs a live gateway to display
-requests. The service worker only supplies an offline message. On a phone,
-use an authenticated private forward to the same loopback port on the phone.
-Do not publish the owner port. A mobile browser may restrict installation
-on loopback. Messaging buttons are another way to review eligible requests.
+The owner console is the Tauri desktop app in `desktop/`. On Linux, the
+gateway also exposes the virtual desktop under **Settings**. The gateway no
+longer serves a browser console, PWA manifest, service worker or Python tray
+(D2). On a phone or headless server, administer through the CLI, the loopback
+owner API or messaging approval buttons. Do not publish the owner port.

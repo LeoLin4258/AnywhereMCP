@@ -85,17 +85,24 @@ class Gateway(unittest.TestCase):
             "AMCP_WA_VERSION": "v23.0",
         }
 
-    def start(self, settings=None):
+    def start(self, settings=None, args=()):
         env = {k: v for k, v in os.environ.items() if not k.startswith("AMCP_")}
         env.update(settings or {})
         self.proc = subprocess.Popen(
-            [BIN, "--home", self.home, "start"], stdout=subprocess.DEVNULL, env=env
+            [BIN, "--home", self.home, "start", *args],
+            stdout=subprocess.DEVNULL,
+            env=env,
         )
         for _ in range(150):
             if self.proc.poll() is not None:
                 self.fail("Could not start gateway")
             try:
-                self.client.get(self.base, timeout=0.5).raise_for_status()
+                self.client.post(
+                    self.base + "/api/state",
+                    json={},
+                    headers={"Authorization": "Bearer " + self.admin},
+                    timeout=0.5,
+                ).raise_for_status()
                 return
             except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout):
                 time.sleep(0.02)
@@ -175,6 +182,12 @@ class Gateway(unittest.TestCase):
             all(r["ms"] >= 0 and r["outcome"] == "ok" for r in info["runs"])
         )
 
+    def test_no_dashboard_flag_is_a_noop_alias(self):
+        self.stop()
+        self.start(args=("--no-dashboard",))
+        self.assertEqual(self.owner()["workspace"], "sample-app")
+        self.assertEqual(self.client.get(self.base + "/").status_code, 404)
+
     def test_boundary(self):
         token = self.issue()["token"]
         for url, key in [
@@ -205,7 +218,24 @@ class Gateway(unittest.TestCase):
             self.client.get(self.endpoint.replace("/mcp", "/")).status_code, 404
         )
         self.assertEqual(self.client.post(self.base + "/mcp", json={}).status_code, 404)
-        page = self.client.get(self.base + "/")
+        for path in (
+            "/",
+            "/index.html",
+            "/app.js",
+            "/app.css",
+            "/manifest.webmanifest",
+            "/sw.js",
+            "/icon-192.png",
+            "/icon-512.png",
+        ):
+            removed = self.client.get(self.base + path)
+            self.assertEqual(removed.status_code, 404, path)
+            self.assertNotIn(b'<div id="app">', removed.content)
+        page = self.client.post(
+            self.base + "/api/state",
+            json={},
+            headers={"Authorization": "Bearer " + self.admin},
+        )
         self.assertEqual(page.status_code, 200)
         self.assertIn("default-src 'self'", page.headers["content-security-policy"])
         self.assertIn("frame-ancestors 'none'", page.headers["content-security-policy"])

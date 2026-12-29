@@ -22,7 +22,7 @@ The migrated Svelte frontend keeps its existing argument shapes (`web/src`).
 
 | Group | Operations | Notes |
 | --- | --- | --- |
-| Snapshot | `state` | Dashboard snapshot: connections, policy, channels, workspace, endpoints, tunnels, concurrency, history, workflows, vault, desktop, jobs, ai, locked, version |
+| Snapshot | `state` | Owner snapshot: connections, policy, channels, workspace, endpoints, tunnels, concurrency, history, workflows, vault, desktop, jobs, ai, locked, version |
 | Read-only | `logs`, `approvals` | Readable under emergency lock |
 | Access | `issue`, `revoke`, `policy`, `forget`, `approve`, `reject`, `note` | `issue {name, minutes?, no_lease?, readonly?, scope?}` returns `{token, id, expires}`; `policy` takes a complete Policy JSON (`paused` field implements pause/resume) and expires pending/approved requests; `note` creates a note or handoff |
 | Limits | `limits`, `release_slot` | `limits` with all-null fields returns status |

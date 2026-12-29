@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Breaking: the gateway no longer serves the browser console or PWA assets.
+  The owner listener keeps only `/api/*`; `/`, `/index.html`, `/app.js`,
+  `/app.css`, `/manifest.webmanifest`, `/sw.js` and old icons return 404.
+  The PWA manifest, service worker and Python XEmbed tray are removed. The
+  Svelte console ships in the Tauri desktop app, `--no-dashboard` remains a
+  no-op alias, and browser UI tests now use the test-only `tests/ui_host.py`
+  static host plus `/api` proxy.
 - Refresh the AnywhereMCP mark to Blue Current Portal Depth: a deep navy tile,
   cobalt outer gate, ice inner gate and neon lime token. The new mark replaces
   the web console brand, favicons, app icons, desktop icons and README logo.

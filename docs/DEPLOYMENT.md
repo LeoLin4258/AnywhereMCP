@@ -18,8 +18,8 @@ Source-build compatibility vs binary packaging are kept separate
 | Release binaries | Windows x86-64, macOS Apple Silicon and Intel, Linux ARM64 | current; live in `v1.0.1` and listed in `AnywhereMCP-1.0.1-SHA256SUMS.txt` | GitHub Releases |
 | CI artifact exe (per commit) | Windows x86-64 | current; per-commit artifact in addition to the release exe | Checks workflow artifact `anywheremcp-windows-x86_64` |
 | Build from source | any platform | fallback; CI verifies five targets | `README.md`, `COMPATIBILITY.md` |
-| Installable web console (PWA manifest + service worker) | any browser | current; **superseded in v2.0.0 (D2)** by the desktop app | `web/public/manifest.webmanifest`, `web/public/sw.js` |
-| Python tray shortcut | Linux with XEmbed tray | current; **superseded in v2.0.0 (D2)** by the built-in desktop tray | `sdk/examples/tray.py`, `tests/tray.py` |
+| Installable web console (PWA manifest + service worker) | any browser | removed in v2.0.0 (D2); last shipped in v1.0.1. Gateway routes return 404 | `tests/desktop_ui.py` |
+| Python tray shortcut | Linux with XEmbed tray | removed in v2.0.0 (D2); replaced by the desktop tray | `desktop/src-tauri/src/main.rs` |
 | Operator-managed HTTPS proxy / third-party tunnel | any | current remote-access path; stays optional | `docs/access.md` |
 
 ## Not a deployment path
@@ -40,7 +40,7 @@ Source-build compatibility vs binary packaging are kept separate
 | Path | Platform | Issue |
 | --- | --- | --- |
 | Desktop console (Tauri v2, tray, auto-key), primary local console | Windows, macOS, Linux | #1 (D1), #9 (D9) |
-| Browser-served console, PWA and Python tray removed | — | #2 (D2), breaking |
+| Browser-served console, PWA and Python tray removed from main | - | #2 (D2), breaking; landed in main, last shipped in v1.0.1 |
 
 ## Arriving in v2.1.0
 
@@ -59,8 +59,9 @@ Source-build compatibility vs binary packaging are kept separate
   `%USERPROFILE%\.anywheremcp` with NTFS ACLs (hardening helper is P0 backlog).
 - Headless/VPS administration after v2.0.0: use the CLI where it covers the
   task or call the loopback owner API directly; phone approvals via
-  Telegram/WhatsApp/webhook/ntfy unchanged.
+  Telegram/WhatsApp/webhook/ntfy unchanged. The gateway serves no browser
+  console, PWA or tray; the owner console is the desktop app.
 - Current paths are verified by the Checks matrix, the install smoke job,
-  the dedicated tests (`tests/service.py`, `tests/installable.py`,
-  `tests/tray.py`) or a linked run; prepared and planned rows are labelled
-  and prove themselves through their linked gates (D5, D9).
+  the dedicated tests (`tests/service.py`, `tests/console.py`,
+  `tests/desktop_ui.py`) or a linked run; prepared and planned rows are
+  labelled and prove themselves through their linked gates (D5, D9).

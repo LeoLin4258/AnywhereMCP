@@ -12,9 +12,9 @@
   <a href="https://github.com/farrashaykar/AnywhereMCP/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/farrashaykar/AnywhereMCP/checks.yml?branch=main&style=flat-square&label=checks&logo=github" alt="Status Checks"></a>
   <a href="https://github.com/farrashaykar/AnywhereMCP/releases"><img src="https://img.shields.io/github/v/release/farrashaykar/AnywhereMCP?style=flat-square&label=release&color=4f8cff" alt="Rilis terbaru"></a>
   <a href="https://www.npmjs.com/package/anywheremcp"><img src="https://img.shields.io/npm/v/anywheremcp?style=flat-square&label=npm&color=cb3837&logo=npm" alt="Paket npm"></a>
-  <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.farrashaykar%2Fanywheremcp"><img src="https://img.shields.io/badge/MCP%20Registry-listed-10b981?style=flat-square" alt="MCP Registry resmi"></a>
   <a href="https://mcpservers.org/servers/farrashaykar/anywheremcp"><img src="https://mcpservers.org/badge.svg" alt="Terdaftar di mcpservers.org"></a>
   <a href="https://glama.ai/mcp/servers/farrashaykar/AnywhereMCP"><img src="https://glama.ai/mcp/servers/farrashaykar/AnywhereMCP/badges/score.svg" alt="AnywhereMCP di Glama"></a>
+  <a href="https://toolindex.org/tools/anywheremcp/"><img src="https://toolindex.org/badges/anywheremcp.svg" alt="Listed in ToolIndex"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/farrashaykar/AnywhereMCP?style=flat-square&label=license&color=1a7f5a" alt="Lisensi MIT"></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-stable-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust stable"></a>
 </p>
@@ -24,6 +24,9 @@
 </p>
 
 <p align="center"><img src="docs/overview.png" alt="Ringkasan konsol AnywhereMCP dengan permintaan tulis yang menunggu, pratinjau diff, dan fakta gateway" width="100%"></p>
+
+> [!IMPORTANT]
+> Branch v2.0.0 menghapus konsol browser, PWA, dan tray Python. Gateway hanya menyajikan `/mcp` dan owner API loopback; konsol Svelte berjalan di aplikasi desktop pada `desktop/`. Paket npm dan rilis `v1.0.1` yang live masih berisi konsol browser lama sampai beta v2.0.0 dirilis.
 
 ## Kenapa AnywhereMCP
 
@@ -46,7 +49,7 @@ Setiap panggilan membawa token agen. Gateway memeriksa masa berlaku token, cakup
 | --- | --- | --- |
 | Akses terbatas | Token Bearer per klien dengan masa berlaku, mode akses, cakupan tool atau job, batas bersama, dan batas konkurensi. Job eksekusi mulai ditolak sampai pemilik mendaftarkan perintah tetap dan mengubah aturannya. | [Akses dan persetujuan](docs/access.md) |
 | Persetujuan pemilik | Permintaan dengan aturan Ask menunggu di konsol atau CLI, atau masuk lewat Telegram, WhatsApp Business, webhook bertanda tangan, atau ntfy. Keputusan pertama menang. Agen tidak bisa menyetujui permintaannya sendiri. | [Kanal persetujuan](docs/approvals.md) |
-| Memori antar sesi | Catatan dan handoff disimpan di database SQLite privat dengan pencarian kata kunci, semantik, atau hibrida dan model lokal opsional. Chat tetap di tab browser Anda. | [Model dan memori](docs/models.md) |
+| Memori antar sesi | Catatan dan handoff disimpan di database SQLite privat dengan pencarian kata kunci, semantik, atau hibrida dan model lokal opsional. Chat tetap di konsol desktop. | [Model dan memori](docs/models.md) |
 | Job dan integrasi | Job berurutan dengan jadwal manual atau interval, konektor SQLite atau repositori yang sempit, Rust SDK, adapter HTTP tetap, dan desktop virtual Linux opsional. | [Job dan alur kerja](docs/workflows.md), [Konektor](docs/integrations.md) |
 
 ## Instalasi
@@ -62,7 +65,7 @@ Setiap panggilan membawa token agen. Gateway memeriksa masa berlaku token, cakup
 npm i -g anywheremcp
 ```
 
-Wrapper `anywheremcp` (Node.js 18 atau lebih baru) mengunduh binary rilis terverifikasi untuk Windows x86-64, macOS Apple Silicon, macOS Intel, Linux x86-64, atau Linux ARM64, memeriksa SHA-256 terhadap manifes rilis, lalu mengaktifkannya. Gateway-nya sendiri binary native; Node.js hanya dibutuhkan untuk installer. Pakai `--no-dashboard` di server headless.
+Wrapper `anywheremcp` (Node.js 18 atau lebih baru) mengunduh binary rilis terverifikasi untuk Windows x86-64, macOS Apple Silicon, macOS Intel, Linux x86-64, atau Linux ARM64, memeriksa SHA-256 terhadap manifes rilis, lalu mengaktifkannya. Gateway-nya sendiri binary native; Node.js hanya dibutuhkan untuk installer. `--no-dashboard` tetap diterima sebagai alias no-op untuk skrip lama; gateway v2.0.0 tidak pernah menyajikan dashboard browser.
 
 ### Linux x86-64
 
@@ -70,21 +73,27 @@ Wrapper `anywheremcp` (Node.js 18 atau lebih baru) mengunduh binary rilis terver
 curl -fsSL https://raw.githubusercontent.com/farrashaykar/AnywhereMCP/main/packaging/install-web.sh | sh
 ```
 
-Skrip mengunduh bundel rilis terbaru, memverifikasi SHA-256 terhadap manifes rilis, dan memasang `anywheremcp` ke `~/.local/bin`. Tambahkan direktori itu ke `PATH` jika belum ada. Konsol dan asetnya sudah tertanam; tidak ada proses Node.js saat runtime. Rollback dan setup systemd ada di [Instalasi Linux](docs/linux.md).
+Skrip mengunduh bundel rilis terbaru, memverifikasi SHA-256 terhadap manifes rilis, dan memasang `anywheremcp` ke `~/.local/bin`. Tambahkan direktori itu ke `PATH` jika belum ada. Tidak ada proses Node.js saat runtime. Rilis `v1.0.1` masih menanam konsol browser; build sumber v2.0.0 hanya menyajikan API MCP dan owner. Rollback dan setup systemd ada di [Instalasi Linux](docs/linux.md).
 
 Mau unduh manual? Ambil bundel dari [Releases](https://github.com/farrashaykar/AnywhereMCP/releases/latest), verifikasi manifes bertanda tangan dengan langkah di [Instalasi Linux](docs/linux.md), lalu jalankan `./install.sh` dari bundel yang sudah diekstrak.
 
 ### Build dari sumber
 
-Pakai Rust stable terbaru dengan Cargo, compiler C untuk SQLite bawaan, dan Node.js 24 dengan npm. Build dasbor terlebih dahulu; Cargo menanam aset itu ke executable.
+Gateway butuh Rust stable terbaru dengan Cargo dan compiler C untuk SQLite bawaan. Node.js 24 dengan npm hanya dibutuhkan untuk build konsol desktop Svelte di `web/`.
+
+```sh
+cargo build --locked --release
+```
+
+Binary ada di `target/release/anywheremcp` (atau `anywheremcp.exe` di Windows). Untuk build aplikasi desktop Tauri juga:
 
 ```sh
 npm ci --prefix web
 npm run build --prefix web
-cargo build --locked --release
+cargo build --manifest-path desktop/src-tauri/Cargo.toml --release --locked
 ```
 
-Binary ada di `target/release/anywheremcp` (atau `anywheremcp.exe` di Windows). Pemeriksaan lokal ada di [CONTRIBUTING.md](CONTRIBUTING.md); matriks CI ada di [kompatibilitas](docs/COMPATIBILITY.md).
+Catatan build desktop ada di [desktop/README.md](desktop/README.md). Pemeriksaan lokal ada di [CONTRIBUTING.md](CONTRIBUTING.md); matriks CI ada di [kompatibilitas](docs/COMPATIBILITY.md).
 
 ## Mulai cepat
 
@@ -98,28 +107,30 @@ anywheremcp init "$HOME/anywheremcp-trial"
 anywheremcp start
 ```
 
-`start` mencetak URL konsol (`http://127.0.0.1:8932/`) dan membukanya jika ada terminal yang terpasang. Di terminal kedua, cetak kunci pemilik:
+`start` mencetak URL owner API (`http://127.0.0.1:8932/api`) dan tidak membuka browser. Di terminal kedua, cetak kunci pemilik dan terbitkan token percobaan:
 
 ```sh
 anywheremcp admin-key
+anywheremcp issue trial --read-only --minutes 60
 ```
 
-1. Masuk ke konsol dengan kunci itu. Kunci yang sama adalah satu baris di `admin.key` dalam direktori state bawaan `~/.anywheremcp`.
-2. Buka **Connections** dan tambah agen. Biarkan bawaan read-only, 60 menit untuk tes ini. Salin token agen baru selama masih terlihat.
-3. Di klien yang mendukung Streamable HTTP dan kredensial Bearer, isi endpoint `http://127.0.0.1:8931/mcp` dan kirim token agen di header `Authorization`. Jangan taruh kunci pemilik di pengaturan klien.
-4. Minta klien memanggil `read_file` dengan `{"path":"hello.txt"}`. Tinjau permintaan di **Approvals** dan pilih **Approve once**.
-5. Minta agen yang sama memanggil `approval_resume` dengan ID permintaan yang dikembalikan. Hasilnya berisi teks file dan revisi SHA-256.
-6. Cabut token di **Connections** dan hentikan gateway dengan Ctrl+C.
+1. Salin token yang dicetak `issue`. Token hanya ditampilkan sekali. Kunci pemilik adalah satu baris di `admin.key` dalam direktori state bawaan `~/.anywheremcp`; jangan taruh kunci itu di pengaturan klien.
+2. Di klien yang mendukung Streamable HTTP dan kredensial Bearer, isi endpoint `http://127.0.0.1:8931/mcp` dan kirim token agen di header `Authorization`.
+3. Minta klien memanggil `read_file` dengan `{"path":"hello.txt"}`. Di terminal, jalankan `anywheremcp approvals`, lalu `anywheremcp approve <request-id>`.
+4. Minta agen yang sama memanggil `approval_resume` dengan ID permintaan yang dikembalikan. Hasilnya berisi teks file dan revisi SHA-256.
+5. Jalankan `anywheremcp revoke <agent-id>` dan hentikan gateway dengan Ctrl+C.
 
-Untuk klien stdio lokal, jalankan binary yang sama dengan argumen `stdio`, `AMCP_HOME` yang sama, dan token agen di `AMCP_TOKEN`. Daemon harus sudah berjalan. Pakai `start --no-dashboard` untuk mengatur gateway lewat CLI tanpa menyajikan konsol.
+Konsol desktop langsung masuk dari `admin.key` setelah dibuild; lihat [desktop/README.md](desktop/README.md). Gateway tidak menyajikan konsol browser di v2.0.0.
+
+Untuk klien stdio lokal, jalankan binary yang sama dengan argumen `stdio`, `AMCP_HOME` yang sama, dan token agen di `AMCP_TOKEN`. Daemon harus sudah berjalan. `--no-dashboard` tetap diterima sebagai alias no-op untuk skrip lama.
 
 ## Cara pakai
 
-### Konsol
+### Konsol desktop
 
-Konsol lokal di `http://127.0.0.1:8932/` mencakup Connections, Approvals, Policies, Memory, Chat, Workflows, Models, Activity, dan Settings. **Pause access** memblokir panggilan baru dan menghapus persetujuan. **kill switch** mencabut semua token, membatalkan job terkelola, menghentikan desktop virtual, dan menonaktifkan jadwal, kanal, serta konektor native. Kuncinya bertahan setelah restart. Langkah pemulihan ada di [Akses dan persetujuan](docs/access.md#emergency-stop).
+Konsol pemilik adalah aplikasi desktop Tauri di `desktop/`. Konsol ini mencakup Connections, Approvals, Policies, Memory, Chat, Workflows, Models, Activity, dan Settings. **Pause access** memblokir panggilan baru dan menghapus persetujuan. **kill switch** mencabut semua token, membatalkan job terkelola, menghentikan desktop virtual, dan menonaktifkan jadwal, kanal, serta konektor native. Kuncinya bertahan setelah restart. Langkah pemulihan ada di [Akses dan persetujuan](docs/access.md#emergency-stop). Catatan build dan menjalankan aplikasi desktop ada di [desktop/README.md](desktop/README.md).
 
-<p align="center"><img src="docs/approvals.png" alt="Antrean persetujuan di konsol lokal dengan diff tulis yang menunggu dan permintaan job terdaftar" width="100%"></p>
+<p align="center"><img src="docs/approvals.png" alt="Antrean persetujuan di konsol desktop dengan diff tulis yang menunggu dan permintaan job terdaftar" width="100%"></p>
 
 ### CLI
 
@@ -142,13 +153,13 @@ anywheremcp revoke <agent-id>
 | Klien stdio lokal | `anywheremcp stdio` | `AMCP_TOKEN` |
 | Klien Streamable HTTP lokal | `http://127.0.0.1:8931/mcp` | Token agen Bearer |
 | Klien HTTP jarak jauh | Hostname HTTPS Anda ditambah `/mcp` | Token agen Bearer |
-| Pemilik | `http://127.0.0.1:8932/` atau CLI | Kunci pemilik |
+| Pemilik | `http://127.0.0.1:8932/api` atau CLI | Kunci pemilik |
 
 Kedua listener terikat ke loopback secara bawaan. Klien jarak jauh mencapai listener MCP lewat tunnel yang Anda kendalikan; API pemilik tetap lokal. Lihat [Hubungkan klien](docs/access.md) untuk pendaftaran tunnel, rute OAuth, dan cakupan token, serta [Opsi deployment](docs/DEPLOYMENT.md) untuk setup VPS.
 
 ### Persetujuan di luar meja
 
-Buka **Approvals** lalu tab **Channels** untuk menghubungkan [Telegram atau WhatsApp Business](docs/approvals.md). Kanal mulai dalam keadaan nonaktif. Webhook bertanda tangan dan ntfy juga tersedia. Keputusan pertama menang di konsol, CLI, dan kanal; penulisan dan job tetap ditinjau secara lokal.
+Buka **Approvals** lalu tab **Channels** di konsol desktop, atau pakai CLI, untuk menghubungkan [Telegram atau WhatsApp Business](docs/approvals.md). Kanal mulai dalam keadaan nonaktif. Webhook bertanda tangan dan ntfy juga tersedia. Keputusan pertama menang di konsol desktop, CLI, dan kanal; penulisan dan job tetap ditinjau secara lokal.
 
 ### Lainnya
 
@@ -165,7 +176,7 @@ Buka **Approvals** lalu tab **Channels** untuk menghubungkan [Telegram atau What
 
 ## Batas dan deployment
 
-Build ini melayani satu pemilik dan satu checkout tepercaya. Gateway menerima permintaan POST Streamable HTTP di loopback dan mendukung proxy HTTPS terpisah yang dikelola operator. Biarkan konsol di loopback. Proyek ini tidak mengoperasikan relay publik. Lihat [Opsi deployment](docs/DEPLOYMENT.md).
+Build ini melayani satu pemilik dan satu checkout tepercaya. Gateway menerima permintaan POST Streamable HTTP di loopback dan mendukung proxy HTTPS terpisah yang dikelola operator. Biarkan owner API di loopback; aplikasi desktop memanggilnya di sana. Proyek ini tidak mengoperasikan relay publik. Lihat [Opsi deployment](docs/DEPLOYMENT.md).
 
 | Batas | Bawaan |
 | --- | --- |
@@ -189,7 +200,7 @@ Build ini melayani satu pemilik dan satu checkout tepercaya. Gateway menerima pe
 
 | Mulai | Pelajari lebih dalam | Bukti dan kepercayaan |
 | --- | --- | --- |
-| [Demo offline](docs/index.html) (buka dari salinan yang sudah diekstrak)<br>[Instalasi Linux](docs/linux.md)<br>[Hubungkan klien](docs/access.md)<br>[Kanal persetujuan](docs/approvals.md) | [Arsitektur](docs/ARCHITECTURE.md)<br>[Model dan memori](docs/models.md)<br>[Job dan alur kerja](docs/workflows.md)<br>[Konektor dan integrasi](docs/integrations.md)<br>[Desktop virtual](docs/desktop.md) | [Evaluasi](docs/EVALUATION.md)<br>[Reliability](docs/RELIABILITY.md)<br>[Metodologi performa](docs/PERFORMANCE.md)<br>[Keamanan](SECURITY.md)<br>[Audit](docs/AUDIT.md) dan [analisis pesaing](docs/COMPETITOR-ANALYSIS.md) |
+| [Demo offline](docs/index.html) (buka dari salinan yang sudah diekstrak)<br>[Instalasi Linux](docs/linux.md)<br>[Hubungkan klien](docs/access.md)<br>[Kanal persetujuan](docs/approvals.md) | [Aplikasi desktop](desktop/README.md)<br>[Arsitektur](docs/ARCHITECTURE.md)<br>[Model dan memori](docs/models.md)<br>[Job dan alur kerja](docs/workflows.md)<br>[Konektor dan integrasi](docs/integrations.md)<br>[Desktop virtual](docs/desktop.md) | [Evaluasi](docs/EVALUATION.md)<br>[Reliability](docs/RELIABILITY.md)<br>[Metodologi performa](docs/PERFORMANCE.md)<br>[Keamanan](SECURITY.md)<br>[Audit](docs/AUDIT.md) dan [analisis pesaing](docs/COMPETITOR-ANALYSIS.md) |
 | [Opsi deployment](docs/DEPLOYMENT.md) | [Roadmap](docs/ROADMAP.md) | [Kompatibilitas](docs/COMPATIBILITY.md)<br>[Changelog](CHANGELOG.md) |
 
 ## Kontribusi

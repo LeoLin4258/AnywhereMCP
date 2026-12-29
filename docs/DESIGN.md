@@ -24,7 +24,8 @@ Settings (desktop truth, appearance, connectors and virtual desktop) and
 Workflows (workflow and registered job ledgers). Memory and Activity use the
 same ledger rows for notes, runs, checkpoints and events; Models and Chat keep
 their data-driven structure on the same tokens until their final layout polish.
-D2 removes the browser console after D1 is complete.
+D2 has removed the browser console, PWA and Python tray; the desktop app loads
+`web/dist` and the gateway serves only its APIs.
 
 ## What came from where
 

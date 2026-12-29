@@ -1,8 +1,10 @@
 # Architecture
 
 AnywhereMCP is one Rust binary serving one owner and one trusted workspace.
-The dashboard is embedded at build time; runtime needs no Node.js process.
-State lives in a private directory outside the shared checkout.
+It exposes the MCP listener, decision webhooks and the loopback owner API.
+The Svelte owner console ships inside the Tauri desktop app; the gateway no
+longer serves `web/dist`, a PWA or a browser dashboard. State lives in a
+private directory outside the shared checkout.
 
 ![Architecture diagram](architecture-light.svg)
 
@@ -11,8 +13,10 @@ State lives in a private directory outside the shared checkout.
 - **MCP listener** (`127.0.0.1:8931/mcp`): Streamable HTTP POST for agents,
   Bearer agent tokens. Host/Origin allowlists; body cap 256 KiB; global
   in-flight semaphore 8 (`src/server.rs`).
-- **Owner listener** (`127.0.0.1:8932`): console assets + `/api/*` admin ops,
-  authenticated by the 64-hex owner key from `admin.key`. Loopback only.
+- **Owner listener** (`127.0.0.1:8932`): `/api/*` admin ops only,
+  authenticated by the 64-hex owner key from `admin.key`. Loopback only. Every
+  other path returns 404; the desktop app calls this API from Rust and never
+  exposes the key to the webview.
 - **stdio bridge** (`anywheremcp stdio`): line-delimited JSON-RPC forwarded to
   the MCP listener with `AMCP_TOKEN`; the daemon must already run.
 - **Optional channel listeners**: decision webhook (`8934`) and WhatsApp
