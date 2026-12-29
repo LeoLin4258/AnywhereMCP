@@ -4,7 +4,7 @@ AnywhereMCP ships v2.0.0 as a desktop-first release, followed by v2.1.0 with a b
 
 The plan comes from `docs/AUDIT.md` and `docs/COMPETITOR-ANALYSIS.md`. A feature is not added just because a competitor has it. Each item has to fit a single-owner gateway that binds to loopback first and keeps a human in control of risky actions.
 
-Status on 2026-12-28: D3, D4, D7, D11 and D12 are done. P0.1 to P0.6 are done. D5 has the wrapper and CI smoke jobs green, but the package is not published, so it stays open until `NPM_TOKEN` is configured. D6 has the EN and ID rewrite for the current release; its final pass adds desktop and npm paths after D1 and D5. D1, D2, D5, D6, D8, D9 and D10 remain open.
+Status on 2026-12-29: D3, D4, D5, D7, D11 and D12 are done. P0.1 to P0.6 are done. `anywheremcp@1.0.1` is live on npm and release `v1.0.1` carries all five platform assets. D6 has the EN and ID rewrite, live npm badge and release paths; its final desktop path and pass wait for D1. D1, D2, D6, D8, D9 and D10 remain open.
 
 ## v2.0.0: Desktop-first
 
@@ -34,7 +34,7 @@ The console runs in a browser and asks for the owner key. The desktop app wraps 
 
 Tests: a unit test for key loading, a 3-OS CI build with launch smoke, and a tray test that replaces `tests/tray.py`. Evaluation: app startup time and idle RAM next to the browser console. Done when install, start and sign-in work without typing a key on Windows, macOS and Linux.
 
-Foundation landed on 2026-12-28 in `1df93fd`: `desktop/src-tauri` has the Tauri v2 shell, Rust owner-key loader, `owner_request` bridge, tray menu, gateway attach/spawn and `--desktop-check`; `desktop/README.md` records the boundaries. Desktop run `52305365133` passed fmt, clippy, build and smoke on Linux and Windows; macOS was cancelled while queued and is retrying. The UI still wraps the existing Svelte console, so the Figma frame port, open-window launch smoke, tray test and D2 removal remain open.
+Foundation landed on 2026-12-28 in `1df93fd`: `desktop/src-tauri` has the Tauri v2 shell, Rust owner-key loader, `owner_request` bridge, tray menu, gateway attach/spawn and `--desktop-check`; `desktop/README.md` records the boundaries. Desktop run `52305365133` passed fmt, clippy, build and smoke on Linux and Windows; macOS was cancelled while queued and is retrying. The Night Watch console now includes the ported UI. Desktop security hardening adds the frozen owner-operation allowlist, tray action allowlist, app-origin navigation guard with new windows denied, stricter CSP, Unix private regular-file owner-key checks, trusted gateway binary resolution outside the workspace, and Rust unit tests run on all three OSes. Open-window launch smoke, a real tray test replacing `tests/tray.py`, single-instance behavior, signed bundles, startup/idle-RAM evaluation and D2 removal remain open.
 
 ### D2: Remove the browser console, PWA and Python tray, issue #2
 
@@ -60,7 +60,7 @@ Status on 2026-12-28: published. `anywheremcp@1.0.1` is live on npm (staged publ
 
 New structure: badges, what AnywhereMCP is and why (linked to audit, competitor analysis and evaluation evidence), installation one-liners, a 60-second quickstart, how to use the console and CLI, docs links, license, contributing. `README.id.md` carries the Indonesian version and both files get a language switcher. No performance or compatibility claim without a test or doc behind it. Tests: docs link check in CI.
 
-Status on 2026-12-28: `README.md` and `README.id.md` carry the new structure with a language switcher and links checked by `tests/links.mjs`. Installation documents the Linux x86-64 one-line installer that the live v1.0.0 release serves, and source builds for Windows, macOS and Linux ARM64. The READMEs now use the Night Watch logo, a flat-square badge row, feature and limits tables, a decision-flow SVG and fresh Night Watch console captures. The final pass adds the desktop app and npm install paths once D1 and D5 are live; no badge or command points at those paths yet.
+Status on 2026-12-29: `README.md` and `README.id.md` carry the new structure with a language switcher and links checked by `tests/links.mjs`. Installation documents the live `v1.0.1` assets for all five platforms, the `npm i -g anywheremcp` wrapper, the Linux x86-64 one-line installer, and source builds. The READMEs use the Night Watch logo, a flat-square badge row with the live npm badge, feature and limits tables, a decision-flow SVG and fresh Night Watch console captures. The final pass adds the desktop app install path and badge once D1 is live.
 
 ### D7: Deployment audit, issue #7 (done in `608574c`)
 
@@ -82,7 +82,9 @@ Initial `.github/workflows/desktop.yml` landed in `1df93fd`: fmt, clippy, releas
 
 Threat model and checklist in `SECURITY.md`: loopback binding, webview CSP and navigation, key storage and permissions, tray IPC, gateway spawn, and an updater if one is added. Must be signed off before v2.0.0-beta.1.
 
-A draft checklist was added to `SECURITY.md` on 2026-12-28. It is explicitly not a sign-off; each item needs tests and a review after the desktop app exists. Gateway-side checks landed ahead of the app: on Unix the state directory is 0700 and `config.toml`, `admin.key` and `service.env` are 0600 at init and on startup (`5a331a8`), malformed or missing owner keys fail closed, the owner API rejects non-local Host and Origin with a forbidden audit event, and responses carry CSP, nosniff and no-store headers. Desktop-only items (webview navigation, tray IPC, spawn and attach, updater) wait for D1.
+A draft checklist was added to `SECURITY.md` on 2026-12-28. It is explicitly not a sign-off; each item needs tests and a review after the desktop app exists. Gateway-side checks landed ahead of the app: on Unix the state directory is 0700 and `config.toml`, `admin.key` and `service.env` are 0600 at init and on startup (`5a331a8`), malformed or missing owner keys fail closed, the owner API rejects non-local Host and Origin with a forbidden audit event, and responses carry CSP, nosniff and no-store headers.
+
+Desktop-side checks now exist in `desktop/src-tauri`: owner API operations are an explicit allowlist, tray menu IDs map to five fixed actions, the main window allows only the app origin and denies all new windows, CSP blocks remote scripts and `unsafe-eval`, Unix rejects symlinked or loose `admin.key` files, and gateway spawn requires `anywheremcp` outside the workspace. `cargo test` runs these unit tests in the 3-OS desktop workflow and `desktop/smoke.py` checks key permissions. Route-absence tests from D2, open-window launch smoke, a real desktop tray test, single-instance behavior, signed bundles and startup/idle-RAM evidence remain open before sign-off.
 
 ### D11: Competitive evaluation, issue #11 (done in `6030d1c`)
 

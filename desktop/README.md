@@ -1,33 +1,49 @@
-# Desktop app foundation
+# Desktop app
 
 Tauri v2 shell in `desktop/src-tauri` wraps the Svelte console built in
 `web/dist`. It is a separate Cargo workspace so root builds and the 5-OS Checks
 matrix stay unchanged.
 
-Current status: engineering foundation. The UI still renders the existing
-Svelte console until the approved Figma frames are ported; the browser console,
-PWA and Python tray are still present until D2 lands. The desktop workflow
-builds unsigned binaries and runs a headless check, not a signed installer.
+Current status: the Night Watch console is ported and the desktop security
+checks are in place. The browser console, PWA and Python tray are still present
+until D2 lands. The desktop workflow builds unsigned binaries and runs a
+headless check plus Rust unit tests, not a signed installer.
 
 ## Behaviour
 
-- Reads `config.toml` (`admin_port`, `mcp_port`) and `admin.key` (64 hex) in
-  Rust. The state directory is `AMCP_HOME` or `~/.anywheremcp`. The owner key
-  stays in the Rust process and is never sent to the webview or IPC payloads.
+- Reads `config.toml` (`workspace`, `admin_port`, `mcp_port`) and `admin.key`
+  (64 hex) in Rust. The state directory is `AMCP_HOME` or `~/.anywheremcp`.
+  The owner key stays in the Rust process and is never sent to the webview or
+  IPC payloads. On Unix the key must be a regular, non-symlink file with no
+  group or world permission bits.
 - Frontend calls `desktop_status` and `owner_request` through Tauri invoke.
-  `owner_request` accepts `[a-z0-9_]{1,48}` operation names and posts to the
-  loopback owner API with the owner key. 401 and error bodies map to readable
-  messages.
+  `owner_request` accepts only the frozen operation names from the owner API
+  contract and posts to the loopback owner API with the owner key. 401 and
+  error bodies map to readable messages.
+- The main window is created with navigation restricted to the app origin and
+  all new windows denied. The CSP allows only local assets, fonts, styles and
+  Tauri IPC; no remote scripts and no `unsafe-eval`.
 - If the owner API is not listening, the app looks for the gateway binary in
-  `AMCP_DESKTOP_BIN`, next to the desktop executable, or on `PATH`. It spawns
+  `AMCP_DESKTOP_BIN`, next to the desktop executable, or on `PATH`. The
+  candidate must be named `anywheremcp` (`anywheremcp.exe` on Windows) and
+  resolve outside the configured workspace. It spawns
   `anywheremcp --home <home> start --no-dashboard` without a shell, with a
   cleared environment plus `AMCP_HOME`, `PATH`, `HOME`/`USERPROFILE` and
   `SYSTEMROOT`. A spawned gateway is stopped on tray Quit; an already running
   gateway is left alone.
 - Tray menu: Open console, Pause access, Resume access, Kill switch, Quit.
-  Closing the window hides it and keeps the app in the tray.
+  Menu IDs map to fixed actions only. Closing the window hides it and keeps
+  the app in the tray.
 - `--desktop-check` prints JSON status and exits 0 when config and owner key
   are valid, 1 otherwise. It does not open a window or spawn a gateway.
+
+## Tests
+
+`desktop.yml` runs `cargo test` on Linux, Windows and macOS. Unit tests cover
+the operation allowlist, tray action allowlist, navigation guard, CSP and
+window configuration, trusted gateway binary resolution and Unix owner key
+permissions. `desktop/smoke.py` also checks loose key modes and symlinked keys
+on Unix.
 
 ## Build
 
@@ -49,8 +65,8 @@ missing key.
 
 ## Still open
 
-- Port the approved Figma frames into the desktop frontend after D8 approval.
+- Owner walkthrough of the final Figma Screens page (D8).
 - Remove the browser console, PWA and Python tray in D2, and update tests.
 - Signed installers/bundles, an open-window launch smoke on all three OSes,
-  a real tray test replacing `tests/tray.py`, startup/idle-RAM evaluation and
-  D10 sign-off.
+  a real tray test replacing `tests/tray.py`, single-instance behavior,
+  startup/idle-RAM evaluation and D10 sign-off.

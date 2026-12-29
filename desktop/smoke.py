@@ -25,6 +25,8 @@ with tempfile.TemporaryDirectory() as tmp:
         f'workspace = "{workspace.as_posix()}"\nadmin_port = 18932\nmcp_port = 18931\n'
     )
     (state / "admin.key").write_text("a" * 64)
+    if os.name != "nt":
+        os.chmod(state / "admin.key", 0o600)
     env = {**os.environ, "AMCP_HOME": str(state)}
 
     def check():
@@ -49,6 +51,26 @@ with tempfile.TemporaryDirectory() as tmp:
     report = json.loads(invalid.stdout)
     assert report["ready"] is False, report
     assert "admin.key" in (report.get("error") or ""), report
+
+    if os.name != "nt":
+        (state / "admin.key").write_text("a" * 64)
+        os.chmod(state / "admin.key", 0o644)
+        loose = check()
+        assert loose.returncode != 0, loose.stdout
+        report = json.loads(loose.stdout)
+        assert report["ready"] is False, report
+        assert "permissions" in (report.get("error") or ""), report
+        os.chmod(state / "admin.key", 0o600)
+        outside = root / "outside.key"
+        outside.write_text("b" * 64)
+        os.chmod(outside, 0o600)
+        (state / "admin.key").unlink()
+        (state / "admin.key").symlink_to(outside)
+        linked = check()
+        assert linked.returncode != 0, linked.stdout
+        report = json.loads(linked.stdout)
+        assert report["ready"] is False, report
+        assert "regular file" in (report.get("error") or ""), report
 
     (state / "admin.key").unlink()
     missing = check()

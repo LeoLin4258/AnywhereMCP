@@ -50,6 +50,7 @@ jobs:
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --manifest-path desktop/src-tauri/Cargo.toml -- --check
       - run: cargo clippy --manifest-path desktop/src-tauri/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo test --manifest-path desktop/src-tauri/Cargo.toml --locked
       - run: cargo build --release --manifest-path desktop/src-tauri/Cargo.toml --locked
       - name: Desktop smoke
         run: python desktop/smoke.py "${{ matrix.binary }}"

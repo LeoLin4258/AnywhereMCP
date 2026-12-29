@@ -14,6 +14,12 @@
 - Align the npm wrapper version with the 1.0.1 binary so the wrapper smoke job
   finds the staged release checksum manifest, and read the expected version in
   the upgrade test from `Cargo.toml`.
+- Harden the Tauri desktop shell for the security review: explicit owner
+  operation and tray action allowlists, app-origin navigation guard with all new
+  windows denied, stricter CSP, Unix checks for private regular-file
+  `admin.key` ownership, and gateway spawn restrictions that reject binaries
+  inside the workspace. The desktop workflow now runs the Rust unit tests on
+  all three OSes, and the smoke script checks loose and symlinked keys.
 
 ## 1.0.1 - 2026-12-28
 

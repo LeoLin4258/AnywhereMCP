@@ -89,41 +89,55 @@ here before the beta.
   user-only state directory (`0700` directory and `0600` file on Unix; NTFS ACLs
   restricted to the owner on Windows). The key stays in process memory and the
   loopback `Authorization` header. It never enters webview storage, logs,
-  crash reports, URLs or IPC payloads. Missing, empty, multi-line or wrong
-  permissions files fail closed with a recovery message that names the file,
-  not its contents.
+  crash reports, URLs or IPC payloads. Missing, empty, multi-line, symlinked or
+  group/world-accessible `admin.key` files on Unix fail closed with a recovery
+  message that names the file, not its contents.
 - **Webview CSP and navigation.** Ship a restrictive CSP (`default-src 'self'`,
   Tauri asset protocol, no remote script origins, no `unsafe-eval`), deny
   navigation to external origins, block `window.open` and new-window handlers
   unless explicitly routed through a reviewed command, and disable remote
-  content in dialogs. Test that injected HTML cannot read the key or call
-  privileged commands.
+  content in dialogs. The main window is created manually with an
+  `on_navigation` handler that allows only `tauri://localhost` (and
+  `tauri.localhost` on Windows), and an `on_new_window` handler that denies all
+  new windows. The config disables auto window creation so the guard cannot be
+  bypassed by a config edit. Remote content and injected HTML still fail closed
+  under the CSP and IPC allowlist.
 - **Tray and IPC.** Tray actions and app commands are an allowlist; no free-form
   shell command, path or argument comes from the webview, deep link or tray
-  label. Pause, resume and Kill switch call the same loopback endpoints as the
-  console. Single-instance behavior prevents a second app process from racing
-  the gateway control port. The OS user boundary remains the trust boundary:
-  another process running as the same user can already read `admin.key`.
+  label. `owner_request` accepts only the frozen operation names from
+  `docs/OWNER-API.md`; tray menu IDs map to five fixed actions. Pause, resume
+  and Kill switch call the same loopback endpoints as the console. Single
+  instance behavior is not yet enforced and remains open. The OS user boundary
+  remains the trust boundary: another process running as the same user can
+  already read `admin.key`.
 - **Gateway spawn and lifecycle.** Spawn only the installed `anywheremcp`
   binary from a trusted path outside the workspace with fixed arguments, no
   shell, cleared environment and the private state directory. Never execute a
-  binary from the shared checkout. Attach only to the configured loopback port;
-  distinguish an app-spawned child from an already-running gateway before
-  stopping or restarting it, and do not kill unrelated processes on port
-  conflict. Workspace path and port inputs are validated before spawn.
+  binary from the shared checkout. The desktop resolves the candidate
+  canonically, requires the expected binary name and rejects anything inside
+  the configured workspace, including a relative `AMCP_DESKTOP_BIN` or `PATH`
+  entry. Attach only to the configured loopback port; distinguish an
+  app-spawned child from an already-running gateway before stopping or
+  restarting it, and do not kill unrelated processes on port conflict.
+  Workspace path and port inputs are validated before spawn.
 - **Updates (if added later).** Update packages are downloaded over HTTPS,
   verified against signed release metadata and SHA-256 checksums, refuse
   downgrade, and stage atomically before launch. No silent update, telemetry or
   auto-publish. Until an updater is reviewed, the app ships without one.
-- **Evidence.** Automated checks for key permissions, CSP and navigation,
-  route absence, tray/IPC allowlist and spawn arguments; the 3-OS desktop build
-  and smoke jobs from D9; and a signed review note in this file with commit and
-  date. Until all six areas pass, v2.0.0-beta.1 does not ship. Gateway-side
+- **Evidence.** Automated checks now cover key permissions, CSP and navigation,
+  tray/IPC allowlists and spawn arguments in `desktop/src-tauri/src/main.rs`
+  unit tests, which `.github/workflows/desktop.yml` runs on Linux, Windows and
+  macOS alongside fmt, clippy, release build and `desktop/smoke.py`. The smoke
+  script now also rejects loose Unix key modes and symlinked keys. Gateway-side
   parts already tested: state directory and file modes in `src/config.rs` unit
   tests, owner key rejection in `tests/integration.py`, and owner API Host and
   Origin rejection plus CSP, nosniff and no-store headers in
-  `tests/integration.py::test_boundary`. Webview, tray and spawn checks remain
-  open until the desktop app exists.
+  `tests/integration.py::test_boundary`. Still open before sign-off:
+  route-absence tests from D2, an open-window launch smoke on all three OSes,
+  a real desktop tray test replacing the Python tray test, signed
+  installers/bundles, startup/idle-RAM evaluation and the final signed review
+  note with commit and date. Until all six areas pass, v2.0.0-beta.1 does not
+  ship.
 
 ## Incident response
 

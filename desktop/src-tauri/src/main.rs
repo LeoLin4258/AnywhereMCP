@@ -5,25 +5,149 @@ use serde_json::{Value, json};
 use std::{
     env, fs,
     net::{SocketAddr, TcpStream},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex},
     time::Duration,
 };
 use tauri::{
-    Manager, State,
+    Manager, State, Url, WebviewWindowBuilder,
     image::Image,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    webview::NewWindowResponse,
 };
 
+const OWNER_OPERATIONS: &[&str] = &[
+    "state",
+    "logs",
+    "approvals",
+    "desktop",
+    "connector",
+    "channels",
+    "checkpoints",
+    "preview",
+    "rollback",
+    "workflows",
+    "workflow_save",
+    "workflow_run",
+    "workflow_delete",
+    "workflow_stop",
+    "issue",
+    "tunnel",
+    "limits",
+    "release_slot",
+    "chat",
+    "models",
+    "test_model",
+    "ai",
+    "rebuild",
+    "clear_index",
+    "search",
+    "export_memory",
+    "run_proposal",
+    "revoke",
+    "policy",
+    "forget",
+    "approve",
+    "reject",
+    "note",
+    "kill_switch",
+    "unlock",
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TrayAction {
+    Open,
+    Pause,
+    Resume,
+    Kill,
+    Quit,
+}
+
+fn tray_action(id: &str) -> Option<TrayAction> {
+    match id {
+        "open" => Some(TrayAction::Open),
+        "pause" => Some(TrayAction::Pause),
+        "resume" => Some(TrayAction::Resume),
+        "kill" => Some(TrayAction::Kill),
+        "quit" => Some(TrayAction::Quit),
+        _ => None,
+    }
+}
+
+fn allowed_operation(op: &str) -> bool {
+    OWNER_OPERATIONS.contains(&op)
+}
+
+fn navigation_allowed(url: &Url) -> bool {
+    match (url.scheme(), url.host_str()) {
+        ("tauri", Some("localhost")) => true,
+        ("http" | "https", Some("tauri.localhost")) => cfg!(windows),
+        _ => false,
+    }
+}
+
+fn trusted_binary(binary: &Path, workspace: &Path) -> bool {
+    let expected = if cfg!(windows) {
+        "anywheremcp.exe"
+    } else {
+        "anywheremcp"
+    };
+    if binary.file_name().and_then(|name| name.to_str()) != Some(expected) {
+        return false;
+    }
+    let (Ok(binary), Ok(workspace)) = (binary.canonicalize(), workspace.canonicalize()) else {
+        return false;
+    };
+    binary.is_file() && !binary.starts_with(workspace)
+}
+
+fn read_owner_key(path: &Path) -> Result<String, String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let meta = fs::symlink_metadata(path).map_err(|_| {
+            format!(
+                "Missing owner key at {}. Run anywheremcp admin-key.",
+                path.display()
+            )
+        })?;
+        if meta.file_type().is_symlink() || !meta.is_file() {
+            return Err(format!(
+                "Owner key at {} must be a regular file. Run anywheremcp admin-key.",
+                path.display()
+            ));
+        }
+        if meta.permissions().mode() & 0o077 != 0 {
+            return Err(format!(
+                "Unsafe permissions on {}. Set mode 0600 or run anywheremcp start.",
+                path.display()
+            ));
+        }
+    }
+    let raw = fs::read_to_string(path).map_err(|_| {
+        format!(
+            "Cannot read owner key at {}. Run anywheremcp admin-key.",
+            path.display()
+        )
+    })?;
+    if raw.len() == 64 && raw.bytes().all(|b| b.is_ascii_hexdigit()) {
+        Ok(raw)
+    } else {
+        Err(format!("Invalid owner key in {}", path.display()))
+    }
+}
+
 struct GatewayConfig {
+    workspace: PathBuf,
     admin_port: u16,
     mcp_port: u16,
 }
 
 #[derive(Deserialize)]
 struct RawConfig {
+    workspace: PathBuf,
     admin_port: u16,
     mcp_port: u16,
 }
@@ -55,30 +179,31 @@ fn gateway_reachable(port: u16) -> bool {
     .is_ok()
 }
 
-fn find_gateway() -> Option<PathBuf> {
-    if let Some(path) = env::var_os("AMCP_DESKTOP_BIN") {
-        let path = PathBuf::from(path);
-        if path.is_file() {
-            return Some(path);
-        }
-    }
+fn find_gateway(workspace: &Path) -> Option<PathBuf> {
     let name = if cfg!(windows) {
         "anywheremcp.exe"
     } else {
         "anywheremcp"
     };
+    if let Some(path) = env::var_os("AMCP_DESKTOP_BIN") {
+        let path = PathBuf::from(path);
+        if trusted_binary(&path, workspace) {
+            return Some(path);
+        }
+        return None;
+    }
     if let Ok(exe) = env::current_exe()
         && let Some(dir) = exe.parent()
     {
         let sibling = dir.join(name);
-        if sibling.is_file() {
+        if trusted_binary(&sibling, workspace) {
             return Some(sibling);
         }
     }
     env::var_os("PATH").and_then(|paths| {
         env::split_paths(&paths)
             .map(|dir| dir.join(name))
-            .find(|path| path.is_file())
+            .find(|path| trusted_binary(path, workspace))
     })
 }
 
@@ -93,14 +218,22 @@ impl DesktopState {
                 Ok(raw)
                     if raw.admin_port != 0
                         && raw.mcp_port != 0
-                        && raw.admin_port != raw.mcp_port =>
+                        && raw.admin_port != raw.mcp_port
+                        && raw.workspace.is_absolute()
+                        && raw.workspace.is_dir() =>
                 {
                     config = Some(GatewayConfig {
+                        workspace: raw.workspace,
                         admin_port: raw.admin_port,
                         mcp_port: raw.mcp_port,
                     });
                 }
-                Ok(_) => error = Some(format!("Invalid ports in {}", config_path.display())),
+                Ok(_) => {
+                    error = Some(format!(
+                        "Invalid ports or workspace in {}",
+                        config_path.display()
+                    ));
+                }
                 Err(err) => {
                     error = Some(format!(
                         "Invalid config in {}: {err}",
@@ -116,20 +249,11 @@ impl DesktopState {
             }
         }
         let key_path = home.join("admin.key");
-        let admin_key = match fs::read_to_string(&key_path) {
-            Ok(raw) if raw.len() == 64 && raw.bytes().all(|b| b.is_ascii_hexdigit()) => Some(raw),
-            Ok(_) => {
+        let admin_key = match read_owner_key(&key_path) {
+            Ok(raw) => Some(raw),
+            Err(message) => {
                 if error.is_none() {
-                    error = Some(format!("Invalid owner key in {}", key_path.display()));
-                }
-                None
-            }
-            Err(_) => {
-                if error.is_none() {
-                    error = Some(format!(
-                        "Missing owner key at {}. Run anywheremcp admin-key.",
-                        key_path.display()
-                    ));
+                    error = Some(message);
                 }
                 None
             }
@@ -172,7 +296,7 @@ impl DesktopState {
         if gateway_reachable(cfg.admin_port) {
             return;
         }
-        let Some(binary) = find_gateway() else {
+        let Some(binary) = find_gateway(&cfg.workspace) else {
             return;
         };
         let mut command = Command::new(binary);
@@ -226,10 +350,7 @@ impl DesktopState {
     }
 
     async fn owner_request(&self, op: &str, args: Value) -> Result<Value, String> {
-        if op.is_empty()
-            || op.len() > 48
-            || !op.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-        {
+        if !allowed_operation(op) {
             return Err("Unknown operation".into());
         }
         let Some(cfg) = &self.config else {
@@ -290,25 +411,25 @@ fn show_console(app: &tauri::AppHandle) {
     }
 }
 
-fn spawn_tray_action(app: &tauri::AppHandle, action: &str) {
+fn spawn_tray_action(app: &tauri::AppHandle, action: TrayAction) {
     let state = app.state::<Arc<DesktopState>>().inner().clone();
-    let action = action.to_owned();
     tauri::async_runtime::spawn(async move {
-        match action.as_str() {
-            "kill" => {
+        match action {
+            TrayAction::Kill => {
                 let _ = state.owner_request("kill_switch", json!({})).await;
             }
-            "pause" | "resume" => {
+            TrayAction::Pause | TrayAction::Resume => {
+                let paused = action == TrayAction::Pause;
                 if let Ok(mut snapshot) = state.owner_request("state", json!({})).await
                     && let Some(policy) = snapshot.get_mut("policy").and_then(Value::as_object_mut)
                 {
-                    policy.insert("paused".into(), Value::Bool(action == "pause"));
+                    policy.insert("paused".into(), Value::Bool(paused));
                     let _ = state
                         .owner_request("policy", Value::Object(policy.clone()))
                         .await;
                 }
             }
-            _ => {}
+            TrayAction::Open | TrayAction::Quit => {}
         }
     });
 }
@@ -341,6 +462,24 @@ fn main() {
             state.ensure_gateway();
             app.manage(state);
 
+            let window_config = app
+                .config()
+                .app
+                .windows
+                .iter()
+                .find(|window| window.label == "main")
+                .cloned()
+                .ok_or_else(|| {
+                    std::io::Error::new(
+                        std::io::ErrorKind::NotFound,
+                        "missing main window configuration",
+                    )
+                })?;
+            WebviewWindowBuilder::from_config(app, &window_config)
+                .on_navigation(|url| navigation_allowed(url))
+                .on_new_window(|_, _| -> NewWindowResponse<tauri::Wry> { NewWindowResponse::Deny })
+                .build()?;
+
             let open = MenuItem::with_id(app, "open", "Open console", true, None::<&str>)?;
             let pause = MenuItem::with_id(app, "pause", "Pause access", true, None::<&str>)?;
             let resume = MenuItem::with_id(app, "resume", "Resume access", true, None::<&str>)?;
@@ -357,16 +496,16 @@ fn main() {
                 .icon(icon)
                 .tooltip("AnywhereMCP")
                 .menu(&menu)
-                .on_menu_event(|app, event| match event.id().as_ref() {
-                    "open" => show_console(app),
-                    "pause" => spawn_tray_action(app, "pause"),
-                    "resume" => spawn_tray_action(app, "resume"),
-                    "kill" => spawn_tray_action(app, "kill"),
-                    "quit" => {
+                .on_menu_event(|app, event| match tray_action(event.id().as_ref()) {
+                    Some(TrayAction::Open) => show_console(app),
+                    Some(TrayAction::Pause) => spawn_tray_action(app, TrayAction::Pause),
+                    Some(TrayAction::Resume) => spawn_tray_action(app, TrayAction::Resume),
+                    Some(TrayAction::Kill) => spawn_tray_action(app, TrayAction::Kill),
+                    Some(TrayAction::Quit) => {
                         app.state::<Arc<DesktopState>>().stop_gateway();
                         app.exit(0);
                     }
-                    _ => {}
+                    None => {}
                 })
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click {
@@ -390,4 +529,148 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("error while running AnywhereMCP desktop");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let path = env::temp_dir().join(format!(
+            "anywheremcp-desktop-{name}-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = fs::remove_dir_all(&path);
+        fs::create_dir_all(&path).unwrap();
+        path
+    }
+
+    #[test]
+    fn operation_allowlist_is_frozen() {
+        for op in [
+            "state",
+            "issue",
+            "workflow_save",
+            "kill_switch",
+            "unlock",
+            "run_proposal",
+        ] {
+            assert!(allowed_operation(op), "{op}");
+        }
+        for op in ["", "State", "../state", "state/../x", "kill", "shell"] {
+            assert!(!allowed_operation(op), "{op}");
+        }
+        assert!(!allowed_operation(&"a".repeat(49)));
+    }
+
+    #[test]
+    fn tray_menu_is_allowlisted() {
+        assert_eq!(tray_action("open"), Some(TrayAction::Open));
+        assert_eq!(tray_action("pause"), Some(TrayAction::Pause));
+        assert_eq!(tray_action("resume"), Some(TrayAction::Resume));
+        assert_eq!(tray_action("kill"), Some(TrayAction::Kill));
+        assert_eq!(tray_action("quit"), Some(TrayAction::Quit));
+        for id in ["", "shell", "open --flag", "../open", "Pause"] {
+            assert_eq!(tray_action(id), None, "{id}");
+        }
+    }
+
+    #[test]
+    fn navigation_stays_inside_the_app() {
+        for allowed in ["tauri://localhost/", "tauri://localhost/index.html"] {
+            assert!(
+                navigation_allowed(&Url::parse(allowed).unwrap()),
+                "{allowed}"
+            );
+        }
+        for denied in [
+            "https://example.com/",
+            "http://127.0.0.1:8932/",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "about:blank",
+            "https://tauri.localhost.evil.example/",
+        ] {
+            assert!(
+                !navigation_allowed(&Url::parse(denied).unwrap()),
+                "{denied}"
+            );
+        }
+        let windows_asset = Url::parse("http://tauri.localhost/index.html").unwrap();
+        assert!(navigation_allowed(&windows_asset) == cfg!(windows));
+    }
+
+    #[test]
+    fn csp_and_manual_window_creation_are_locked() {
+        let raw: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let csp = raw["app"]["security"]["csp"].as_str().unwrap();
+        assert!(csp.contains("default-src 'self'"), "{csp}");
+        assert!(csp.contains("script-src 'self'"), "{csp}");
+        assert!(csp.contains("object-src 'none'"), "{csp}");
+        assert!(csp.contains("base-uri 'self'"), "{csp}");
+        assert!(csp.contains("frame-ancestors 'none'"), "{csp}");
+        assert!(!csp.contains("unsafe-eval"), "{csp}");
+        assert!(!csp.contains("script-src 'unsafe"), "{csp}");
+        assert_eq!(raw["app"]["windows"][0]["create"], Value::Bool(false));
+    }
+
+    #[test]
+    fn gateway_binary_must_be_outside_workspace() {
+        let root = temp_dir("binary");
+        let workspace = root.join("workspace");
+        let outside = root.join("bin");
+        fs::create_dir_all(&workspace).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        let name = if cfg!(windows) {
+            "anywheremcp.exe"
+        } else {
+            "anywheremcp"
+        };
+        let inside = workspace.join(name);
+        let good = outside.join(name);
+        let wrong = outside.join("other");
+        fs::write(&inside, b"test").unwrap();
+        fs::write(&good, b"test").unwrap();
+        fs::write(&wrong, b"test").unwrap();
+        assert!(trusted_binary(&good, &workspace));
+        assert!(!trusted_binary(&inside, &workspace));
+        assert!(!trusted_binary(&wrong, &workspace));
+        assert!(!trusted_binary(&outside.join("missing"), &workspace));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn owner_key_requires_private_regular_file() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let root = temp_dir("key");
+        let key = root.join("admin.key");
+        fs::write(&key, "a".repeat(64)).unwrap();
+        fs::set_permissions(&key, fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(read_owner_key(&key).unwrap(), "a".repeat(64));
+        fs::set_permissions(&key, fs::Permissions::from_mode(0o644)).unwrap();
+        let loose = read_owner_key(&key).unwrap_err();
+        assert!(loose.contains("permissions"), "{loose}");
+        assert!(!loose.contains("aaaa"));
+        fs::set_permissions(&key, fs::Permissions::from_mode(0o600)).unwrap();
+        fs::write(&key, "not-a-key").unwrap();
+        assert!(
+            read_owner_key(&key)
+                .unwrap_err()
+                .contains("Invalid owner key")
+        );
+        fs::remove_file(&key).unwrap();
+        let outside = root.join("outside.key");
+        fs::write(&outside, "b".repeat(64)).unwrap();
+        fs::set_permissions(&outside, fs::Permissions::from_mode(0o600)).unwrap();
+        symlink(&outside, &key).unwrap();
+        let link = read_owner_key(&key).unwrap_err();
+        assert!(link.contains("regular file"), "{link}");
+        assert!(!link.contains("bbbb"));
+        let _ = fs::remove_dir_all(&root);
+    }
 }
