@@ -106,11 +106,14 @@ fn acquire_instance_lock(home: &Path) -> InstanceLock {
 }
 
 fn navigation_allowed(url: &Url) -> bool {
-    match (url.scheme(), url.host_str()) {
-        ("tauri", Some("localhost")) => true,
-        ("http" | "https", Some("tauri.localhost")) => cfg!(windows),
-        _ => false,
+    let host = url.host_str();
+    if url.scheme() == "tauri" {
+        return host == Some("localhost");
     }
+    if cfg!(windows) && matches!(url.scheme(), "http" | "https") {
+        return host == Some("tauri.localhost");
+    }
+    false
 }
 
 fn trusted_binary(binary: &Path, workspace: &Path) -> bool {

@@ -33,17 +33,22 @@ headless check plus Rust unit tests, not a signed installer.
   gateway is left alone.
 - Tray menu: Open console, Pause access, Resume access, Kill switch, Quit.
   Menu IDs map to fixed actions only. Closing the window hides it and keeps
-  the app in the tray.
+  the app in the tray. A second desktop process exits when the state directory
+  lock is already held.
 - `--desktop-check` prints JSON status and exits 0 when config and owner key
-  are valid, 1 otherwise. It does not open a window or spawn a gateway.
+  are valid, 1 otherwise. It does not open a window or spawn a gateway, and its
+  output never includes the key.
 
 ## Tests
 
 `desktop.yml` runs `cargo test` on Linux, Windows and macOS. Unit tests cover
 the operation allowlist, tray action allowlist, navigation guard, CSP and
-window configuration, trusted gateway binary resolution and Unix owner key
-permissions. `desktop/smoke.py` also checks loose key modes and symlinked keys
-on Unix.
+window configuration, trusted gateway binary resolution, single-instance lock
+and Unix owner key permissions. `desktop/smoke.py` checks valid and invalid
+keys, loose key modes and symlinked keys on Unix, and asserts that the status
+JSON never contains the key. On Linux the workflow also runs
+`desktop/launch_smoke.py` under Xvfb to open the real window and report
+startup time and idle RSS.
 
 ## Build
 
@@ -67,6 +72,6 @@ missing key.
 
 - Owner walkthrough of the final Figma Screens page (D8).
 - Remove the browser console, PWA and Python tray in D2, and update tests.
-- Signed installers/bundles, an open-window launch smoke on all three OSes,
-  a real tray test replacing `tests/tray.py`, single-instance behavior,
-  startup/idle-RAM evaluation and D10 sign-off.
+- Signed installers/bundles, open-window launch smoke on Windows and macOS,
+  a real tray test replacing `tests/tray.py`, published startup/idle-RAM
+  evaluation and D10 sign-off.

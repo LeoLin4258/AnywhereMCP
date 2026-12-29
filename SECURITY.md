@@ -106,10 +106,11 @@ here before the beta.
   shell command, path or argument comes from the webview, deep link or tray
   label. `owner_request` accepts only the frozen operation names from
   `docs/OWNER-API.md`; tray menu IDs map to five fixed actions. Pause, resume
-  and Kill switch call the same loopback endpoints as the console. Single
-  instance behavior is not yet enforced and remains open. The OS user boundary
-  remains the trust boundary: another process running as the same user can
-  already read `admin.key`.
+  and Kill switch call the same loopback endpoints as the console. A lock file
+  in the state directory rejects a second desktop process before it can race
+  the loopback control port; the lock is held for the process lifetime. The OS
+  user boundary remains the trust boundary: another process running as the
+  same user can already read `admin.key`.
 - **Gateway spawn and lifecycle.** Spawn only the installed `anywheremcp`
   binary from a trusted path outside the workspace with fixed arguments, no
   shell, cleared environment and the private state directory. Never execute a
@@ -125,19 +126,23 @@ here before the beta.
   downgrade, and stage atomically before launch. No silent update, telemetry or
   auto-publish. Until an updater is reviewed, the app ships without one.
 - **Evidence.** Automated checks now cover key permissions, CSP and navigation,
-  tray/IPC allowlists and spawn arguments in `desktop/src-tauri/src/main.rs`
-  unit tests, which `.github/workflows/desktop.yml` runs on Linux, Windows and
-  macOS alongside fmt, clippy, release build and `desktop/smoke.py`. The smoke
-  script now also rejects loose Unix key modes and symlinked keys. Gateway-side
-  parts already tested: state directory and file modes in `src/config.rs` unit
-  tests, owner key rejection in `tests/integration.py`, and owner API Host and
-  Origin rejection plus CSP, nosniff and no-store headers in
+  tray/IPC allowlists, single-instance lock and spawn arguments in
+  `desktop/src-tauri/src/main.rs` unit tests, which
+  `.github/workflows/desktop.yml` runs on Linux, Windows and macOS alongside
+  fmt, clippy and release build. `desktop/smoke.py` checks valid and invalid
+  keys, loose Unix key modes, symlinked keys, and that the status JSON never
+  contains the owner key. On Linux the workflow also runs
+  `desktop/launch_smoke.py` under Xvfb: it opens the real window, checks the
+  window title, and reports startup time and idle RSS. Gateway-side parts
+  already tested: state directory and file modes in `src/config.rs` unit tests,
+  owner key rejection in `tests/integration.py`, and owner API Host and Origin
+  rejection plus CSP, nosniff and no-store headers in
   `tests/integration.py::test_boundary`. Still open before sign-off:
-  route-absence tests from D2, an open-window launch smoke on all three OSes,
+  route-absence tests from D2, open-window launch smoke on Windows and macOS,
   a real desktop tray test replacing the Python tray test, signed
-  installers/bundles, startup/idle-RAM evaluation and the final signed review
-  note with commit and date. Until all six areas pass, v2.0.0-beta.1 does not
-  ship.
+  installers/bundles, published startup/idle-RAM evaluation and the final signed
+  review note with commit and date. Until all six areas pass, v2.0.0-beta.1 does
+  not ship.
 
 ## Incident response
 

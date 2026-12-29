@@ -20,9 +20,12 @@
 - Harden the Tauri desktop shell for the security review: explicit owner
   operation and tray action allowlists, app-origin navigation guard with all new
   windows denied, stricter CSP, Unix checks for private regular-file
-  `admin.key` ownership, and gateway spawn restrictions that reject binaries
-  inside the workspace. The desktop workflow now runs the Rust unit tests on
-  all three OSes, and the smoke script checks loose and symlinked keys.
+  `admin.key` ownership, a single-instance lock in the state directory, and
+  gateway spawn restrictions that reject binaries inside the workspace. The
+  desktop workflow runs Rust tests for the operation and tray allowlists,
+  navigation guard and single-instance lock on all three OSes. The smoke script
+  checks loose and symlinked keys plus key-free status JSON, and the Linux job
+  opens the real window under Xvfb with startup time and idle RSS reporting.
 
 ## 1.0.1 - 2026-12-28
 
