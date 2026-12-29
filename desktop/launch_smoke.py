@@ -1,10 +1,12 @@
-"""Open the desktop window under Xvfb and confirm the app stays alive.
+"""Open the desktop window and confirm the app stays alive.
 
-Run with xvfb-run (and a session bus when available). Uses xwininfo from
-x11-utils to look for the AnywhereMCP window. Does not spawn a gateway: the
-AMCP_DESKTOP_BIN override points at a missing path so discovery stops early.
+On Linux run with xvfb-run (and a session bus when available); uses xwininfo
+from x11-utils. On Windows uses EnumWindows through ctypes. Does not spawn a
+gateway: the AMCP_DESKTOP_BIN override points at a missing path so discovery
+stops early.
 """
 
+import ctypes
 import os
 import pathlib
 import subprocess
@@ -15,6 +17,35 @@ import time
 binary = pathlib.Path(sys.argv[1]).resolve()
 if not binary.is_file():
     raise SystemExit(f"desktop binary missing: {binary}")
+
+
+def find_window() -> bool:
+    if os.name == "nt":
+        user32 = ctypes.windll.user32
+        found = []
+
+        @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        def visit(hwnd, _lparam):
+            if user32.IsWindowVisible(hwnd):
+                length = user32.GetWindowTextLengthW(hwnd)
+                if length:
+                    title = ctypes.create_unicode_buffer(length + 1)
+                    user32.GetWindowTextW(hwnd, title, length + 1)
+                    if "AnywhereMCP" in title.value:
+                        found.append(title.value)
+                        return False
+            return True
+
+        user32.EnumWindows(visit, 0)
+        return bool(found)
+    info = subprocess.run(
+        ["xwininfo", "-root", "-tree"],
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    return "AnywhereMCP" in info.stdout
+
 
 with tempfile.TemporaryDirectory() as tmp:
     root = pathlib.Path(tmp)
@@ -45,21 +76,12 @@ with tempfile.TemporaryDirectory() as tmp:
     )
     try:
         deadline = time.monotonic() + 25
-        tree = ""
         while time.monotonic() < deadline:
             code = proc.poll()
             if code is not None:
                 out = proc.stdout.read() if proc.stdout else ""
                 raise SystemExit(f"desktop exited early with {code}: {out[-2000:]}")
-            info = subprocess.run(
-                ["xwininfo", "-root", "-tree"],
-                capture_output=True,
-                text=True,
-                env=env,
-                timeout=5,
-            )
-            tree = info.stdout
-            if "AnywhereMCP" in tree:
+            if find_window():
                 elapsed = time.monotonic() - started
                 rss_kib = None
                 try:
@@ -70,13 +92,12 @@ with tempfile.TemporaryDirectory() as tmp:
                             break
                 except OSError:
                     pass
-                print(
-                    f"Desktop window opened in {elapsed:.2f}s, idle RSS {rss_kib} KiB"
-                )
+                suffix = f", idle RSS {rss_kib} KiB" if rss_kib is not None else ""
+                print(f"Desktop window opened in {elapsed:.2f}s{suffix}")
                 break
             time.sleep(0.4)
         else:
-            raise SystemExit(f"no AnywhereMCP window appeared: {tree[-2000:]}")
+            raise SystemExit("no AnywhereMCP window appeared")
         time.sleep(1)
         assert proc.poll() is None, "desktop exited after opening its window"
     finally:
