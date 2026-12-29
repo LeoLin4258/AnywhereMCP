@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-12-29T09:19:44Z",
+  "commit": "5072c895b7b2a4767b2bf638be89cdc76433f518",
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "idle_seconds": 3.0,
+  "trials": [
+    {
+      "startup_ms": 525.5,
+      "idle_rss_kib": 444404,
+      "main_rss_kib": 175856,
+      "processes": 6
+    },
+    {
+      "startup_ms": 135.2,
+      "idle_rss_kib": 442376,
+      "main_rss_kib": 181272,
+      "processes": 6
+    },
+    {
+      "startup_ms": 124.3,
+      "idle_rss_kib": 443380,
+      "main_rss_kib": 181664,
+      "processes": 6
+    }
+  ],
+  "summary": {
+    "trials": 3,
+    "startup_ms": {
+      "min": 124.3,
+      "p50": 135.2,
+      "p95": 525.5,
+      "p99": 525.5,
+      "max": 525.5
+    },
+    "idle_rss_kib": {
+      "min": 442376,
+      "p50": 443380,
+      "p95": 444404,
+      "p99": 444404,
+      "max": 444404
+    },
+    "main_rss_kib": {
+      "min": 175856,
+      "p50": 181272,
+      "p95": 181664,
+      "p99": 181664,
+      "max": 181664
+    }
+  }
+}

@@ -45,6 +45,18 @@ Each rung sends 200 `list_files` tool requests. Configured caps for the run are 
 
 Throughput runs from 674 to 1,403 requests/s across the ladder. From 16 workers up the cap rejects excess work and nothing fails. Rejection counts vary between runs with worker scheduling; the raw counts are recorded here and in the JSON.
 
+### Desktop app startup and idle memory
+
+Run [52489166920](https://github.com/farrashaykar/AnywhereMCP/actions/runs/52489166920), commit `5072c89`, generated 2026-12-29T09:19:44Z. Raw file: [`desktop.json`](evaluation/2026-12-29-5072c89/desktop.json). The `desktop-evaluation` job builds the Tauri release app on an Ubuntu runner and runs it under Xvfb with `dbus-run-session`; no gateway binary is spawned (`AMCP_DESKTOP_BIN` points at a missing path), and each trial waits 3 seconds after the window appears. Startup is the time until the visible `AnywhereMCP` window appears. Idle RSS is the sum of the main process and its descendant processes (WebKitGTK helpers); main-process RSS is listed separately.
+
+| Metric | Trial 1 | Trial 2 | Trial 3 | p50 | max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Startup to window (ms) | 525.5 | 135.2 | 124.3 | 135.2 | 525.5 |
+| Idle RSS, process tree (KiB) | 444,404 | 442,376 | 443,380 | 443,380 | 444,404 |
+| Main process RSS (KiB) | 175,856 | 181,272 | 181,664 | 181,272 | 181,664 |
+
+The first trial carries cold-start cost; the two warm starts are 124 to 135 ms. The process tree holds 6 processes in every trial. The browser console was removed in D2, so there is no current browser-console baseline to compare; the gateway server alone remains the ~13 MiB process reported above.
+
 ### Competitive evaluation
 
 The `competitive-evaluation` job runs Docker MCP Gateway, Bifrost and Obot on the same runner against one upstream MCP server (`tests/echo_server.py`, Streamable HTTP, inside the `eval-upstream` container). Each measured product gets three trials of initialize, 30 echo tool calls and 200 concurrent `tools/list` requests. Any non-200 response or errored tool result marks a product blocked; image digests and memory readings are in the JSON.
@@ -78,6 +90,7 @@ Fairness: rivals proxy the identical HTTP upstream, and the echo tool name is re
 - File reads and writes cover 1 KB and 100 KB. The gateway caps text reads at 128 KiB by design. The 1 MB and 10 MB scenarios are named `read_file_*_over_cap`; they record how long the refusal takes, not a transfer. No large-file throughput claim is made.
 - The concurrency ladder runs 1, 2, 4, 8, 16, 32 and 64 workers with 200 requests each. Successful, rejected and failed requests are counted separately next to the configured caps.
 - Resource cost is the peak RSS and CPU seconds of the gateway process sampled during the ladder. For containers it is Docker's `MemUsage` reading, converted to KiB.
+- Desktop evaluation uses three fresh state directories per run on Linux under Xvfb. Startup is measured to the visible `AnywhereMCP` window; idle RSS sums `/proc/<pid>/statm` for the app process and its descendants after a 3 second idle wait, with the main process also recorded. No browser-console comparison is made after D2 removed the browser console.
 - Every report carries commit, platform, machine, CPU count and Python version. Repeated trials mean dispatching the workflow again; each run's artifact is kept as evidence and the raw JSON/CSV for the runs above are committed under `docs/evaluation/`.
 - Retrieval-quality metrics (Recall@5, Precision@5, MRR, NDCG@5 against ground-truth labels) are planned, not implemented. No such claim is made yet.
 

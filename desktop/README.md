@@ -49,7 +49,9 @@ keys, loose key modes and symlinked keys on Unix, and asserts that the status
 JSON never contains the key. On Linux the workflow runs
 `desktop/launch_smoke.py` under Xvfb to open the real window and report
 startup time and idle RSS; on Windows the same script finds the visible
-`AnywhereMCP` window through `EnumWindows`.
+`AnywhereMCP` window through `EnumWindows`. The `desktop-evaluation` job in
+`evaluation.yml` runs `desktop/evaluate.py` for three trials and publishes raw
+startup/process-tree RSS JSON.
 
 ## Build
 
@@ -74,5 +76,4 @@ missing key.
 - Owner walkthrough of the final Figma Screens page (D8).
 - Remove the browser console, PWA and Python tray in D2, and update tests.
 - Signed installers/bundles, open-window launch smoke on macOS, a real tray
-  test replacing `tests/tray.py`, published startup/idle-RAM evaluation and
-  D10 sign-off.
+  test and D10 sign-off.

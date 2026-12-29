@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add the `desktop-evaluation` job and `desktop/evaluate.py`: three Xvfb trials
+  of Tauri window startup and process-tree idle RSS, with raw JSON published in
+  `docs/evaluation/2026-12-29-5072c89/desktop.json` and summarized in
+  `docs/EVALUATION.md`.
 - Breaking: the gateway no longer serves the browser console or PWA assets.
   The owner listener keeps only `/api/*`; `/`, `/index.html`, `/app.js`,
   `/app.css`, `/manifest.webmanifest`, `/sw.js` and old icons return 404.

@@ -142,11 +142,13 @@ here before the beta.
   headers in `tests/integration.py::test_boundary`. D2 route-absence tests now
   cover `/`, `/index.html`, `/app.js`, `/app.css`, `/manifest.webmanifest`,
   `/sw.js` and the old icons on the real gateway, plus the `--no-dashboard`
-  no-op alias, in `tests/integration.py` and `tests/desktop_ui.py`. Still open
-  before sign-off: open-window launch smoke on macOS, a real desktop tray test
-  replacing the Python tray test, signed installers/bundles, published
-  startup/idle-RAM evaluation and the final signed review note with commit and
-  date. Until all six areas pass, v2.0.0-beta.1 does not ship.
+  no-op alias, in `tests/integration.py` and `tests/desktop_ui.py`. The desktop
+  startup and idle-RSS evaluation is published in run `52489166920` and
+  `docs/evaluation/2026-12-29-5072c89/desktop.json` (startup p50 135.2 ms;
+  process-tree idle RSS p50 443,380 KiB). Still open before sign-off:
+  open-window launch smoke on macOS, a real desktop tray test replacing the
+  Python tray test, signed installers/bundles and the final signed review note
+  with commit and date. Until all six areas pass, v2.0.0-beta.1 does not ship.
 
 ## Incident response
 
