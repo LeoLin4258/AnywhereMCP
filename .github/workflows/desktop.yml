@@ -42,7 +42,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential libxdo-dev libssl-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential libxdo-dev libssl-dev xvfb xauth x11-utils
       - run: npm ci --prefix web
       - run: npm run build --prefix web
       - run: rustup update stable --no-self-update
@@ -54,6 +54,14 @@ jobs:
       - run: cargo build --release --manifest-path desktop/src-tauri/Cargo.toml --locked
       - name: Desktop smoke
         run: python desktop/smoke.py "${{ matrix.binary }}"
+      - name: Desktop launch smoke
+        if: runner.os == 'Linux'
+        run: |
+          if command -v dbus-run-session >/dev/null 2>&1; then
+            dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" python desktop/launch_smoke.py "${{ matrix.binary }}"
+          else
+            xvfb-run -a -s "-screen 0 1440x900x24" python desktop/launch_smoke.py "${{ matrix.binary }}"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}

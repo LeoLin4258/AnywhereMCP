@@ -475,7 +475,7 @@ fn main() {
                         "missing main window configuration",
                     )
                 })?;
-            WebviewWindowBuilder::from_config(app, &window_config)
+            WebviewWindowBuilder::from_config(app, &window_config)?
                 .on_navigation(|url| navigation_allowed(url))
                 .on_new_window(|_, _| -> NewWindowResponse<tauri::Wry> { NewWindowResponse::Deny })
                 .build()?;
